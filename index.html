@@ -180,13 +180,40 @@
     }
 
     /* Export Mode Overrides: Hide interactive chrome & ensure crisp padding */
-    .export-mode .no-export {
+    .export-mode .no-export,
+    .is-exporting .no-export {
       display: none !important;
     }
-    .export-mode {
+    .export-mode,
+    .is-exporting {
       padding: 24px 18px 26px 18px !important;
       background-color: #F1F5F9 !important;
       border-radius: 0 !important;
+    }
+
+    /* iOS Safari html2canvas CJK Baseline & Alignment Calibration (Applied only in cloned DOM) */
+    .is-exporting .export-badge {
+      display: inline-block !important;
+      line-height: 1 !important;
+      padding-top: 3px !important;
+      padding-bottom: 7px !important;
+      vertical-align: middle !important;
+      letter-spacing: 0 !important;
+      position: relative !important;
+      top: 1px !important;
+    }
+    .is-exporting #header-badge.export-badge {
+      top: 0 !important;
+    }
+    .is-exporting .export-section-bar {
+      position: relative !important;
+      top: 3px !important;
+    }
+    .is-exporting .export-icon {
+      display: inline-block !important;
+      position: relative !important;
+      top: 3px !important;
+      flex-shrink: 0 !important;
     }
 
     /* Smooth Animations */
@@ -283,7 +310,7 @@
           </div>
 
           <div class="shrink-0 pt-0.5">
-            <span id="header-badge" class="inline-block text-[11px] font-semibold tracking-wider px-2.5 py-1 rounded-lg bg-white/10 text-amberx-100 border border-white/15">
+            <span id="header-badge" class="export-badge inline-block text-[11px] font-semibold tracking-wider px-2.5 py-1 rounded-lg bg-white/10 text-amberx-100 border border-white/15">
               7日行程
             </span>
           </div>
@@ -294,7 +321,7 @@
       <section class="mb-7">
         <div class="flex items-center justify-between mb-3 px-1">
           <h2 class="text-[15px] font-bold tracking-wider text-navy-900 flex items-center gap-2">
-            <span class="w-1.5 h-4 rounded-full bg-navy-900 inline-block"></span>
+            <span class="export-section-bar w-1.5 h-4 rounded-full bg-navy-900 inline-block"></span>
             未來七天行程
           </h2>
           <span id="seven-day-count" class="text-xs font-semibold text-slatex-500"></span>
@@ -308,7 +335,7 @@
       <section id="future-section" class="mb-6 hidden">
         <div class="flex items-center justify-between mb-3 px-1 pt-4 border-t border-slatex-200">
           <h2 class="text-[15px] font-bold tracking-wider text-navy-900 flex items-center gap-2">
-            <span class="w-1.5 h-4 rounded-full bg-amberx-700 inline-block"></span>
+            <span class="export-section-bar w-1.5 h-4 rounded-full bg-amberx-700 inline-block"></span>
             未來已安排行程
           </h2>
           <span id="future-day-count" class="text-xs font-semibold text-slatex-500"></span>
@@ -890,19 +917,19 @@
       const timeLabel = formatEventTimeLabel(ev);
 
       const tentativeBadge = ev.status === '待定'
-        ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amberx-50 text-amberx-700 border border-amber-200 shrink-0">待定</span>`
+        ? `<span class="export-badge text-[11px] font-bold px-2 py-0.5 rounded-full bg-amberx-50 text-amberx-700 border border-amber-200 shrink-0">待定</span>`
         : '';
 
       const fixedBadge = ev.isFixed
         ? `<span class="no-export text-[10px] font-medium px-1.5 py-0.5 rounded bg-slatex-100 text-slatex-400 border border-slatex-200/80 shrink-0">固定</span>`
         : '';
 
-      const catBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${catMeta.badge} shrink-0">${escapeHTML(ev.category || '其他')}</span>`;
+      const catBadge = `<span class="export-badge text-[11px] font-semibold px-2 py-0.5 rounded-md ${catMeta.badge} shrink-0">${escapeHTML(ev.category || '其他')}</span>`;
 
       const locationHTML = ev.location
         ? `
           <div class="flex items-start gap-1.5 mt-1.5 text-[14px] font-medium text-slatex-700 leading-snug">
-            <svg class="w-4 h-4 text-slatex-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="export-icon w-4 h-4 text-slatex-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
             </svg>
@@ -914,7 +941,7 @@
       const noteHTML = ev.note
         ? `
           <div class="flex items-start gap-1.5 mt-1 text-[13px] text-slatex-500 leading-relaxed">
-            <svg class="w-4 h-4 text-slatex-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <svg class="export-icon w-4 h-4 text-slatex-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-6 8l-4-4V6a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H9l-2 2z" />
             </svg>
             <span class="break-words">${escapeHTML(ev.note)}</span>
@@ -955,7 +982,7 @@
       const sorted = sortEventsByTime(dayEvents);
 
       const todayBadge = isToday
-        ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-navy-900 text-white tracking-wide">今天</span>`
+        ? `<span class="export-badge text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-navy-900 text-white tracking-wide">今天</span>`
         : '';
 
       const cardBorder = isToday
@@ -1514,6 +1541,82 @@
     });
 
     // =========================================================
+    // COPY PLAIN-TEXT SCHEDULE (Excludes fixed events after 7 days)
+    // =========================================================
+    document.getElementById('btn-copy-text').addEventListener('click', () => {
+      const endDateStr = addDays(startDateStr, 6);
+      const currentYear = parseLocalDate(startDateStr).getFullYear();
+      const startDisp = formatDisplayDate(startDateStr);
+      const endDisp = formatDisplayDate(endDateStr);
+
+      const eventsByDate = {};
+      for (const ev of events) {
+        if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
+        eventsByDate[ev.date].push(ev);
+      }
+
+      const lines = [];
+      lines.push(`【${scheduleTitle}】`);
+      lines.push(`${currentYear} 年 ${startDisp.full} — ${endDisp.full}`);
+      lines.push('');
+      lines.push('■ 未來七天行程');
+
+      let sevenDayAdded = 0;
+      for (let i = 0; i < 7; i++) {
+        const dStr = addDays(startDateStr, i);
+        const dayEvs = sortEventsByTime(eventsByDate[dStr] || []);
+        if (compactMode && dayEvs.length === 0) continue;
+
+        const disp = formatDisplayDate(dStr);
+        lines.push(`${disp.full}`);
+        if (dayEvs.length === 0) {
+          lines.push('  • 暫無安排');
+        } else {
+          dayEvs.forEach(ev => {
+            const timeStr = formatEventTimeLabel(ev);
+            const statusStr = ev.status === '待定' ? ' [待定]' : '';
+            const locStr = ev.location ? `｜地點：${ev.location}` : '';
+            const noteStr = ev.note ? `（${ev.note}）` : '';
+            lines.push(`  • ${timeStr} ${ev.title}${statusStr}${locStr}${noteStr}`);
+          });
+        }
+        sevenDayAdded++;
+      }
+
+      if (sevenDayAdded === 0) {
+        lines.push('  • 此七天內暫無已安排行程');
+      }
+
+      const futureDates = Object.keys(eventsByDate)
+        .filter(d => d > endDateStr && eventsByDate[d].some(ev => !ev.isFixed))
+        .sort();
+
+      if (futureDates.length > 0) {
+        lines.push('');
+        lines.push('■ 未來已安排行程');
+        futureDates.forEach(dStr => {
+          const dayEvs = sortEventsByTime(eventsByDate[dStr].filter(ev => !ev.isFixed));
+          const evYear = parseLocalDate(dStr).getFullYear();
+          const disp = formatDisplayDate(dStr, evYear !== currentYear);
+          lines.push(`${disp.md} ${disp.weekday}`);
+          dayEvs.forEach(ev => {
+            const timeStr = formatEventTimeLabel(ev);
+            const statusStr = ev.status === '待定' ? ' [待定]' : '';
+            const locStr = ev.location ? `｜地點：${ev.location}` : '';
+            const noteStr = ev.note ? `（${ev.note}）` : '';
+            lines.push(`  • ${timeStr} ${ev.title}${statusStr}${locStr}${noteStr}`);
+          });
+        });
+      }
+
+      lines.push('');
+      lines.push(document.getElementById('last-updated-text').textContent);
+
+      const ok = copyTextToClipboard(lines.join('\n'));
+      showToast(ok ? '已複製文字版行程' : '複製失敗，請重試');
+    });
+
+    // =========================================================
     // HIGH-RES PNG IMAGE EXPORT (scale: 3) + NATIVE SHARE SHEET
     // =========================================================
     const btnExport = document.getElementById('btn-export');
@@ -1563,15 +1666,24 @@
       btnExport.innerHTML = `<span class="animate-pulse">生成中...</span>`;
 
       try {
-        target.classList.add('export-mode');
-        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 60)));
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
 
         const canvas = await html2canvas(target, {
           scale: 3,
           useCORS: true,
+          scrollX: 0,
+          scrollY: 0,
           backgroundColor: '#F1F5F9',
           logging: false,
-          windowWidth: 460
+          windowWidth: 460,
+          onclone: (clonedDoc) => {
+            const clonedTarget = clonedDoc.getElementById('export-area');
+            if (clonedTarget) {
+              clonedTarget.classList.add('is-exporting');
+            }
+          }
         });
 
         const dateCompact = startDateStr.replace(/-/g, '');
@@ -1618,7 +1730,6 @@
         console.error('PNG Export Error:', err);
         showToast('圖片生成失敗，請重試');
       } finally {
-        target.classList.remove('export-mode');
         btnExport.disabled = false;
         btnExport.innerHTML = originalHTML;
       }
