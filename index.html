@@ -437,6 +437,22 @@
           <input type="hidden" id="event-status" value="已確認" />
         </div>
 
+        <!-- Fixed / Recurring Visibility Toggle (Available for both Add & Edit) -->
+        <div class="bg-slatex-50 border border-slatex-200 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <label for="event-is-fixed" class="block text-xs font-bold text-navy-900 cursor-pointer">
+              固定行程（不顯示於七天後未來行程）
+            </label>
+            <p class="text-[11px] text-slatex-500 mt-0.5 leading-snug">
+              僅顯示於未來七天內，日期推進進入七天視窗時會自動出現
+            </p>
+          </div>
+          <label class="shrink-0 cursor-pointer select-none">
+            <input id="event-is-fixed" type="checkbox" class="sr-only peer" />
+            <div class="w-10 h-5.5 bg-slatex-300 peer-checked:bg-navy-900 rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-4.5 after:h-4.5 after:rounded-full after:shadow-sm after:transition-transform peer-checked:after:translate-x-4.5"></div>
+          </label>
+        </div>
+
         <!-- NEW: Recurring / Batch-Add Section (Shown only when adding a new event) -->
         <div id="repeat-section" class="pt-3 border-t border-slatex-200">
           <div class="flex items-center justify-between mb-2">
@@ -553,6 +569,17 @@
             清除過期
           </button>
         </div>
+
+        <!-- Batch Delete Fixed Events -->
+        <div class="bg-slatex-50 border border-slatex-200 rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-bold text-navy-900">批次刪除固定行程</h4>
+            <p class="text-xs text-slatex-500 mt-0.5">一次移除所有標記為「固定行程」的紀錄。</p>
+          </div>
+          <button id="btn-clear-fixed" type="button" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-mrose-50 hover:bg-mrose-100 text-mrose-700 border border-mrose-100 transition">
+            清除固定
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -564,10 +591,20 @@
     <div class="flex items-center justify-between px-4 py-3.5 text-white border-b border-white/10">
       <div>
         <h3 class="text-sm font-bold">行程表圖片已生成（3x 高清）</h3>
-        <p class="text-xs text-amberx-100 mt-0.5">iPhone 請直接長按下方圖片「儲存到照片」或轉發</p>
+        <p id="preview-modal-subtitle" class="text-xs text-amberx-100 mt-0.5">點擊下方「開啟分享頁」或長按圖片儲存</p>
       </div>
       <button id="btn-close-preview" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition">
         關閉
+      </button>
+    </div>
+
+    <!-- Prominent Native Share Trigger (Shown when Web Share API supports files) -->
+    <div id="preview-share-bar" class="hidden px-4 py-3 bg-navy-900/95 border-b border-white/10 flex justify-center">
+      <button id="btn-native-share" type="button" class="w-full max-w-[460px] bg-amberx-700 hover:bg-amberx-600 text-white font-bold text-sm py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.98]">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" />
+        </svg>
+        開啟分享頁（傳送至 WhatsApp / WeChat / 儲存）
       </button>
     </div>
 
@@ -576,8 +613,8 @@
     </div>
 
     <div class="p-4 bg-navy-900 border-t border-white/10 flex justify-center" style="padding-bottom: calc(16px + env(safe-area-inset-bottom));">
-      <a id="btn-manual-download" download="schedule.png" class="w-full max-w-[460px] text-center bg-amberx-700 hover:bg-amberx-600 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition">
-        直接下載 PNG 圖片
+      <a id="btn-manual-download" download="schedule.png" class="w-full max-w-[460px] text-center bg-white/15 hover:bg-white/25 text-white font-semibold text-sm py-3 rounded-xl border border-white/15 transition">
+        儲存檔案（PNG）
       </a>
     </div>
   </div>
@@ -625,6 +662,7 @@
     // Two-step safe confirmation flags (strictly no alert/confirm)
     let deleteConfirmPending = false;
     let clearPastConfirmPending = false;
+    let clearFixedConfirmPending = false;
     let restoreConfirmPending = false;
 
     // =========================================================
@@ -855,6 +893,10 @@
         ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amberx-50 text-amberx-700 border border-amber-200 shrink-0">待定</span>`
         : '';
 
+      const fixedBadge = ev.isFixed
+        ? `<span class="no-export text-[10px] font-medium px-1.5 py-0.5 rounded bg-slatex-100 text-slatex-400 border border-slatex-200/80 shrink-0">固定</span>`
+        : '';
+
       const catBadge = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${catMeta.badge} shrink-0">${escapeHTML(ev.category || '其他')}</span>`;
 
       const locationHTML = ev.location
@@ -892,6 +934,7 @@
                 <span class="text-[15px] font-bold text-navy-700 tracking-tight tabular-nums">${escapeHTML(timeLabel)}</span>
                 ${catBadge}
                 ${tentativeBadge}
+                ${fixedBadge}
               </div>
               <svg class="no-export w-4 h-4 text-slatex-300 group-hover:text-navy-900 shrink-0 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
@@ -985,9 +1028,9 @@
       }
       document.getElementById('seven-day-count').textContent = `共 ${sevenDayEventCount} 項行程`;
 
-      // 2. Render Future Scheduled Days (Strictly after the 7-day window)
+      // 2. Render Future Scheduled Days (Strictly after the 7-day window, excluding fixed events)
       const futureDates = Object.keys(eventsByDate)
-        .filter(d => d > endDateStr && eventsByDate[d].length > 0)
+        .filter(d => d > endDateStr && eventsByDate[d].some(ev => !ev.isFixed))
         .sort();
 
       const futureSection = document.getElementById('future-section');
@@ -997,7 +1040,7 @@
         futureSection.classList.remove('hidden');
         let futureEventCount = 0;
         futureContainer.innerHTML = futureDates.map(dStr => {
-          const dayEvs = eventsByDate[dStr];
+          const dayEvs = eventsByDate[dStr].filter(ev => !ev.isFixed);
           futureEventCount += dayEvs.length;
           const evYear = parseLocalDate(dStr).getFullYear();
           return renderDayCardHTML(dStr, dayEvs, dStr === todayStr, evYear !== currentYear);
@@ -1021,6 +1064,7 @@
 
     // Recurring UI Elements
     const eventDateInput = document.getElementById('event-date');
+    const isFixedCheckbox = document.getElementById('event-is-fixed');
     const repeatSection = document.getElementById('repeat-section');
     const repeatInput = document.getElementById('event-repeat');
     const repeatSubpanel = document.getElementById('repeat-subpanel');
@@ -1067,9 +1111,12 @@
 
       if (repeatVal === 'none') {
         repeatSubpanel.classList.add('hidden');
+        isFixedCheckbox.checked = false;
         btnSubmitEvent.textContent = '儲存行程';
       } else {
         repeatSubpanel.classList.remove('hidden');
+        // Automatically mark recurring events as fixed so they don't clutter future dates beyond 7 days
+        isFixedCheckbox.checked = true;
         // Ensure default end date is start date + 14 days if empty or invalid
         const sDate = eventDateInput.value || startDateStr;
         if (!repeatEndDateInput.value || repeatEndDateInput.value < sDate) {
@@ -1154,6 +1201,7 @@
       document.getElementById('event-note').value = '';
       setCategoryPill('會議');
       setStatusPill('已確認');
+      isFixedCheckbox.checked = false;
 
       // Reset repeat defaults
       repeatEndDateInput.value = addDays(targetDate, 14);
@@ -1188,6 +1236,7 @@
       document.getElementById('event-note').value = ev.note || '';
       setCategoryPill(ev.category || '會議');
       setStatusPill(ev.status || '已確認');
+      isFixedCheckbox.checked = Boolean(ev.isFixed);
 
       eventModal.classList.remove('hidden');
     }
@@ -1209,6 +1258,7 @@
       const note = document.getElementById('event-note').value.trim();
       const category = document.getElementById('event-category').value;
       const status = document.getElementById('event-status').value;
+      const isFixed = isFixedCheckbox.checked;
 
       if (!date || !title) return;
 
@@ -1216,7 +1266,7 @@
         // Edit single existing event
         const idx = events.findIndex(item => item.id === id);
         if (idx !== -1) {
-          events[idx] = { id, date, allDay, startTime, endTime, title, location, note, category, status };
+          events[idx] = { id, date, allDay, startTime, endTime, title, location, note, category, status, isFixed };
         }
         showToast('行程已更新');
       } else {
@@ -1242,7 +1292,8 @@
             location,
             note,
             category,
-            status
+            status,
+            isFixed
           });
         });
 
@@ -1317,13 +1368,17 @@
     const backupOutput = document.getElementById('backup-output');
     const restoreInput = document.getElementById('restore-input');
     const btnClearPast = document.getElementById('btn-clear-past');
+    const btnClearFixed = document.getElementById('btn-clear-fixed');
     const btnRestoreBackup = document.getElementById('btn-restore-backup');
 
     function openToolsModal() {
       clearPastConfirmPending = false;
+      clearFixedConfirmPending = false;
       restoreConfirmPending = false;
       btnClearPast.textContent = '清除過期';
       btnClearPast.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slatex-200 hover:bg-slatex-300 text-navy-900 transition';
+      btnClearFixed.textContent = '清除固定';
+      btnClearFixed.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-mrose-50 hover:bg-mrose-100 text-mrose-700 border border-mrose-100 transition';
       btnRestoreBackup.textContent = '匯入並還原資料';
 
       const backupObj = {
@@ -1413,12 +1468,30 @@
       showToast(`已清除 ${pastCount} 筆過期行程`);
     });
 
-    // =========================================================
-    // DATE & COMPACT MODE CONTROLS
-    // =========================================================
+    btnClearFixed.addEventListener('click', () => {
+      const fixedCount = events.filter(ev => ev.isFixed).length;
+
+      if (fixedCount === 0) {
+        showToast('目前沒有固定行程');
+        return;
+      }
+
+      if (!clearFixedConfirmPending) {
+        clearFixedConfirmPending = true;
+        btnClearFixed.textContent = `確定刪除 ${fixedCount} 筆？`;
+        btnClearFixed.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-mrose-700 text-white transition';
+        return;
+      }
+
+      events = events.filter(ev => !ev.isFixed);
+      saveData(true);
+      renderSchedule();
+      closeToolsModal();
+      showToast(`已清除 ${fixedCount} 筆固定行程`);
+    });
+
     const startDateInput = document.getElementById('start-date-input');
     startDateInput.value = startDateStr;
-
     startDateInput.addEventListener('change', (e) => {
       if (e.target.value) {
         startDateStr = e.target.value;
@@ -1441,85 +1514,47 @@
     });
 
     // =========================================================
-    // ONE-CLICK COPY PLAIN TEXT SCHEDULE
-    // =========================================================
-    document.getElementById('btn-copy-text').addEventListener('click', () => {
-      const endDateStr = addDays(startDateStr, 6);
-      const startDisp = formatDisplayDate(startDateStr);
-      const endDisp = formatDisplayDate(endDateStr);
-      const eventsByDate = {};
-
-      for (const ev of events) {
-        if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
-        eventsByDate[ev.date].push(ev);
-      }
-
-      const lines = [];
-      lines.push(`【${scheduleTitle}】`);
-      lines.push(`日期區間：${startDateStr.slice(0, 4)}年 ${startDisp.full} — ${endDisp.full}`);
-      lines.push('');
-      lines.push('▸ 未來七天行程');
-
-      let hasSevenDayOutput = false;
-      for (let i = 0; i < 7; i++) {
-        const dStr = addDays(startDateStr, i);
-        const dayEvs = sortEventsByTime(eventsByDate[dStr] || []);
-        if (compactMode && dayEvs.length === 0) continue;
-
-        hasSevenDayOutput = true;
-        const { full } = formatDisplayDate(dStr);
-        lines.push(`■ ${full}`);
-        if (dayEvs.length === 0) {
-          lines.push('  ・暫無安排');
-        } else {
-          for (const ev of dayEvs) {
-            const timeStr = formatEventTimeLabel(ev);
-            const statusStr = ev.status === '待定' ? ' [待定]' : '';
-            lines.push(`  ・${timeStr}｜${ev.title}（${ev.category || '其他'}）${statusStr}`);
-            if (ev.location) lines.push(`    地點：${ev.location}`);
-            if (ev.note) lines.push(`    備註：${ev.note}`);
-          }
-        }
-      }
-      if (!hasSevenDayOutput) {
-        lines.push('  暫無已安排行程');
-      }
-
-      const futureDates = Object.keys(eventsByDate)
-        .filter(d => d > endDateStr && eventsByDate[d].length > 0)
-        .sort();
-
-      if (futureDates.length > 0) {
-        lines.push('');
-        lines.push('▸ 未來已安排行程');
-        for (const dStr of futureDates) {
-          const { full } = formatDisplayDate(dStr);
-          const dayEvs = sortEventsByTime(eventsByDate[dStr]);
-          lines.push(`■ ${full}`);
-          for (const ev of dayEvs) {
-            const timeStr = formatEventTimeLabel(ev);
-            const statusStr = ev.status === '待定' ? ' [待定]' : '';
-            lines.push(`  ・${timeStr}｜${ev.title}（${ev.category || '其他'}）${statusStr}`);
-            if (ev.location) lines.push(`    地點：${ev.location}`);
-            if (ev.note) lines.push(`    備註：${ev.note}`);
-          }
-        }
-      }
-
-      lines.push('');
-      lines.push(document.getElementById('last-updated-text').textContent);
-
-      const ok = copyTextToClipboard(lines.join('\n'));
-      showToast(ok ? '已複製文字版行程' : '複製失敗，請重試');
-    });
-
-    // =========================================================
-    // HIGH-RES PNG IMAGE EXPORT (scale: 3)
+    // HIGH-RES PNG IMAGE EXPORT (scale: 3) + NATIVE SHARE SHEET
     // =========================================================
     const btnExport = document.getElementById('btn-export');
     const previewModal = document.getElementById('preview-modal');
+    const previewModalSubtitle = document.getElementById('preview-modal-subtitle');
+    const previewShareBar = document.getElementById('preview-share-bar');
+    const btnNativeShare = document.getElementById('btn-native-share');
     const exportedImg = document.getElementById('exported-img');
     const manualDownloadBtn = document.getElementById('btn-manual-download');
+
+    // Cache the generated File so synchronous tap on "開啟分享頁" always succeeds on iOS Safari
+    let cachedShareFile = null;
+
+    function canvasToPngBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        try {
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('Canvas toBlob returned null'));
+          }, 'image/png', 1.0);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }
+
+    function openPreviewModalWithFile(dataUrl, fileName, supportsNativeShare) {
+      exportedImg.src = dataUrl;
+      manualDownloadBtn.href = dataUrl;
+      manualDownloadBtn.download = fileName;
+
+      if (supportsNativeShare && cachedShareFile) {
+        previewShareBar.classList.remove('hidden');
+        previewModalSubtitle.textContent = '點擊下方「開啟分享頁」或長按圖片儲存';
+      } else {
+        previewShareBar.classList.add('hidden');
+        previewModalSubtitle.textContent = '請點擊底部「儲存檔案」或長按圖片儲存到照片';
+      }
+
+      previewModal.classList.remove('hidden');
+    }
 
     btnExport.addEventListener('click', async () => {
       const target = document.getElementById('export-area');
@@ -1539,15 +1574,40 @@
           windowWidth: 460
         });
 
+        const dateCompact = startDateStr.replace(/-/g, '');
+        const fileName = `schedule_${dateCompact}.png`;
         const dataUrl = canvas.toDataURL('image/png', 1.0);
-        const fileName = `${scheduleTitle}_${startDateStr}.png`;
+        const blob = await canvasToPngBlob(canvas);
+        const file = new File([blob], fileName, { type: 'image/png' });
+        cachedShareFile = file;
 
-        exportedImg.src = dataUrl;
-        manualDownloadBtn.href = dataUrl;
-        manualDownloadBtn.download = fileName;
-        previewModal.classList.remove('hidden');
+        const canNativeShare = Boolean(
+          navigator.share &&
+          navigator.canShare &&
+          navigator.canShare({ files: [file] })
+        );
 
-        // Trigger automatic download where supported
+        if (canNativeShare) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: scheduleTitle
+            });
+            return;
+          } catch (shareErr) {
+            // Silently ignore if the user dismissed the system share sheet
+            if (shareErr && shareErr.name === 'AbortError') {
+              return;
+            }
+            // Fallback (e.g., iOS Safari NotAllowedError gesture timeout):
+            // Open preview modal with synchronous "開啟分享頁" button
+            openPreviewModalWithFile(dataUrl, fileName, true);
+            return;
+          }
+        }
+
+        // Desktop / Non-Web-Share fallback: open preview modal & trigger download
+        openPreviewModalWithFile(dataUrl, fileName, false);
         const link = document.createElement('a');
         link.href = dataUrl;
         link.download = fileName;
@@ -1561,6 +1621,20 @@
         target.classList.remove('export-mode');
         btnExport.disabled = false;
         btnExport.innerHTML = originalHTML;
+      }
+    });
+
+    // Synchronous user-gesture share trigger inside Preview Modal (guaranteed on iOS Safari)
+    btnNativeShare.addEventListener('click', async () => {
+      if (!cachedShareFile) return;
+      try {
+        await navigator.share({
+          files: [cachedShareFile],
+          title: scheduleTitle
+        });
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        showToast('無法開啟分享頁，請長按圖片儲存');
       }
     });
 
