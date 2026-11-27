@@ -3,1775 +3,2230 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>主管行程表 | Executive Schedule</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- html2canvas for 3x High-Res PNG Export -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="主管行程表" />
+  <title>主管行程表｜Executive Schedule</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <!-- Google Fonts: Inter & Noto Sans TC -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            navy: {
-              950: '#080E1A',
-              900: '#0F172A',
-              800: '#1E293B',
-              700: '#1E3A5F',
-              100: '#EBF0F7',
-              50:  '#F4F7FB',
-            },
-            slatex: {
-              700: '#334155',
-              600: '#475569',
-              500: '#64748B',
-              400: '#94A3B8',
-              300: '#CBD5E1',
-              200: '#E2E8F0',
-              100: '#F1F5F9',
-              50:  '#F8FAFC',
-            },
-            amberx: {
-              700: '#B45309',
-              600: '#C26A1B',
-              100: '#FEF3C7',
-              50:  '#FFFBEB',
-            },
-            mrose: {
-              700: '#9F1239',
-              600: '#BE123C',
-              100: '#FFE4E6',
-              50:  '#FFF1F2',
-            }
-          },
-          fontFamily: {
-            sans: ['"Noto Sans TC"', '"PingFang TC"', '"Inter"', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-          }
-        }
-      }
-    };
-  </script>
-
   <style>
-    /* Global Box-Sizing & Prevent Horizontal Overflow on iOS Safari */
-    *, *::before, *::after {
+    :root {
+      --navy-950: #0b1220;
+      --navy-900: #0f172a;
+      --navy-800: #1e293b;
+      --slate-700: #334155;
+      --slate-600: #475569;
+      --slate-500: #64748b;
+      --slate-400: #94a3b8;
+      --slate-300: #cbd5e1;
+      --slate-200: #e2e8f0;
+      --slate-100: #f1f5f9;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+      --amber-600: #d97706;
+      --amber-500: #f59e0b;
+      --amber-100: #fef3c7;
+      --amber-50: #fffbeb;
+      --blue-600: #2563eb;
+      --blue-100: #dbeafe;
+      --teal-600: #0d9488;
+      --teal-100: #ccfbf1;
+      --rose-600: #e11d48;
+      --rose-100: #ffe4e6;
+      --purple-600: #7c3aed;
+      --purple-100: #ede9fe;
+    }
+
+    * {
       box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
-      max-width: 100vw;
-      overflow-x: hidden;
       margin: 0;
       padding: 0;
+      background-color: var(--slate-100);
+      color: var(--navy-900);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
     }
 
     body {
-      font-family: "Noto Sans TC", "PingFang TC", "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #E2E8F0;
-      color: #0F172A;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(96px + env(safe-area-inset-bottom));
     }
 
-    /* CRITICAL iOS Safari Input Fixes: 16px prevents auto-zoom, min-width: 0 prevents overflow */
-    input:not([type="checkbox"]),
-    select,
-    textarea {
-      min-width: 0;
-      max-width: 100%;
-      width: 100%;
-      font-size: 16px;
-      box-sizing: border-box;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-
-    /* Keep native date/time picker affordance clean on iOS */
-    input[type="date"],
-    input[type="time"] {
-      display: block;
-      min-height: 44px;
-    }
-
-    /* Top Control Bar Start Date Input Override */
-    #start-date-input {
-      width: auto;
-      min-height: 36px;
-      font-size: 14px;
-    }
-
-    /* CRITICAL iOS Safari Centered Bottom Sheet (NO left: 50% + translateX) */
-    .modal-overlay-sheet {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100dvh;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      z-index: 1000;
-    }
-    .modal-overlay-sheet.hidden {
-      display: none;
-    }
-
-    .bottom-sheet-panel {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      max-width: 520px;
-      max-height: 90dvh;
-      overflow-y: auto;
-      overflow-x: hidden;
-      border-radius: 20px 20px 0 0;
-      padding-bottom: calc(20px + env(safe-area-inset-bottom));
-      -webkit-overflow-scrolling: touch;
-    }
-
-    /* Centered Dialog Modal */
-    .modal-overlay-center {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100dvh;
+    /* Top App Bar */
+    .app-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--navy-900);
+      color: var(--white);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 1050;
-    }
-    .modal-overlay-center.hidden {
-      display: none;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.2);
     }
 
-    /* Strict Two-Column Grid for Start / End Time on iOS */
+    .app-bar-left, .app-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--white);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .top-btn:active {
+      opacity: 0.75;
+    }
+
+    .top-btn.primary {
+      background: #c59b5f;
+      border-color: #c59b5f;
+      color: #0b1220;
+    }
+
+    .top-btn svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    /* Controls Strip */
+    .controls-strip {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 14px 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .date-control label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate-600);
+      white-space: nowrap;
+    }
+
+    .date-control input[type="date"] {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--white);
+      border: 1px solid var(--slate-300);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--navy-900);
+      font-family: inherit;
+      max-width: 150px;
+    }
+
+    .today-btn {
+      background: var(--slate-200);
+      border: none;
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate-700);
+      cursor: pointer;
+    }
+
+    .compact-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate-600);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    /* Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 40px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background-color: var(--slate-300);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 2px;
+      bottom: 2px;
+      background-color: var(--white);
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider {
+      background-color: var(--navy-900);
+    }
+
+    .switch input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Main Capture Container */
+    .capture-wrapper {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 14px 20px;
+      background-color: var(--slate-100);
+    }
+
+    /* Header Banner */
+    .header-card {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: var(--white);
+      border-radius: 18px;
+      padding: 20px 20px 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14);
+      margin-bottom: 18px;
+    }
+
+    .header-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .header-title-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      line-height: 1.25;
+      color: var(--white);
+      word-break: break-word;
+      cursor: pointer;
+    }
+
+    .edit-title-icon {
+      opacity: 0.55;
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .header-subtitle {
+      margin: 6px 0 0;
+      font-size: 14px;
+      font-weight: 500;
+      color: #cbd5e1;
+      letter-spacing: 0.3px;
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Section Header */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 18px 2px 10px;
+      gap: 8px;
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-bar {
+      width: 4px;
+      height: 18px;
+      border-radius: 4px;
+      background: var(--navy-900);
+      flex-shrink: 0;
+    }
+
+    .section-bar.future {
+      background: #b45309;
+    }
+
+    .section-bar.reminder {
+      background: #475569;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy-900);
+      letter-spacing: 0.3px;
+    }
+
+    .section-meta {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate-500);
+    }
+
+    .inline-add-btn {
+      border: 1px solid var(--slate-300);
+      background: var(--white);
+      color: var(--navy-800);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Day Card */
+    .day-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 15px 16px;
+      margin-bottom: 10px;
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+
+    .day-card.is-today {
+      border: 1.5px solid #94a3b8;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .day-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .day-date-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .day-date-num {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--navy-900);
+      letter-spacing: 0.2px;
+    }
+
+    .day-weekday {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--slate-500);
+    }
+
+    .day-weekday.weekend {
+      color: #b45309;
+    }
+
+    .badge-today {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--navy-900);
+      color: var(--white);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      line-height: 1.2;
+    }
+
+    .day-add-btn {
+      border: 1px solid var(--slate-200);
+      background: var(--slate-50);
+      color: var(--slate-600);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .empty-day-text {
+      font-size: 14px;
+      color: var(--slate-400);
+      font-weight: 500;
+      padding: 2px 0;
+    }
+
+    /* Event Item */
+    .event-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .event-item {
+      position: relative;
+      display: flex;
+      gap: 11px;
+      padding: 8px 10px 8px 10px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+      border: 1px solid transparent;
+    }
+
+    .event-item:active {
+      opacity: 0.85;
+    }
+
+    /* Highlight Row Colors */
+    .event-item.hl-none { background: transparent; padding-left: 2px; padding-right: 2px; }
+    .event-item.hl-amber { background: #fffbeb; border-color: #fde68a; }
+    .event-item.hl-blue { background: #eff6ff; border-color: #bfdbfe; }
+    .event-item.hl-green { background: #f0fdfa; border-color: #99f6e4; }
+    .event-item.hl-rose { background: #fff1f2; border-color: #fecdd3; }
+    .event-item.hl-purple { background: #f5f3ff; border-color: #ddd6fe; }
+
+    .event-bar {
+      width: 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      margin-bottom: 2px;
+    }
+
+    .cat-bar-meeting { background: var(--navy-900); }
+    .cat-bar-dining { background: var(--amber-600); }
+    .cat-bar-visit { background: var(--blue-600); }
+    .cat-bar-travel { background: var(--teal-600); }
+    .cat-bar-other { background: var(--slate-500); }
+
+    .event-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .event-top-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .event-time {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy-800);
+      letter-spacing: 0.2px;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .cat-pill-meeting { background: #e2e8f0; color: #1e293b; }
+    .cat-pill-dining { background: #fef3c7; color: #92400e; }
+    .cat-pill-visit { background: #dbeafe; color: #1e40af; }
+    .cat-pill-travel { background: #ccfbf1; color: #115e59; }
+    .cat-pill-other { background: #f1f5f9; color: #475569; }
+
+    .status-pending {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+
+    .fixed-tag {
+      background: #f1f5f9;
+      color: #64748b;
+      border: 1px solid #cbd5e1;
+    }
+
+    .event-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--navy-950);
+      line-height: 1.38;
+      word-break: break-word;
+    }
+
+    .event-detail {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 5px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--slate-600);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .event-detail svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--slate-400);
+    }
+
+    /* Reminder Section */
+    .reminder-card {
+      background: var(--white);
+      border-radius: 16px;
+      padding: 15px 16px;
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+    }
+
+    .reminder-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .reminder-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      cursor: pointer;
+    }
+
+    .reminder-item.is-important {
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+
+    .reminder-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--slate-500);
+      margin-top: 7px;
+      flex-shrink: 0;
+    }
+
+    .reminder-item.is-important .reminder-dot {
+      background: var(--amber-600);
+    }
+
+    .reminder-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .reminder-text-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .reminder-text {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy-900);
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .reminder-note {
+      font-size: 13.5px;
+      color: var(--slate-600);
+      margin-top: 3px;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .badge-important {
+      background: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+
+    /* Capture Footer */
+    .capture-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 16px;
+      padding: 6px 4px 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-400);
+    }
+
+    /* Export Calibration (iOS PingFang TC html2canvas alignment fix) */
+    .is-exporting .no-export {
+      display: none !important;
+    }
+
+    .is-exporting .header-badge {
+      padding-top: 3px !important;
+      padding-bottom: 7px !important;
+      line-height: 1 !important;
+    }
+
+    .is-exporting .badge-today,
+    .is-exporting .pill-badge {
+      padding-top: 3px !important;
+      padding-bottom: 6px !important;
+      line-height: 1 !important;
+    }
+
+    .is-exporting .section-bar {
+      position: relative;
+      top: 1px;
+    }
+
+    .is-exporting .event-detail svg {
+      position: relative;
+      top: 2px;
+    }
+
+    /* Floating Action Button */
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(20px + env(safe-area-inset-bottom));
+      z-index: 35;
+      background: var(--navy-900);
+      color: var(--white);
+      border: none;
+      border-radius: 999px;
+      padding: 13px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+    }
+
+    .fab:active {
+      transform: scale(0.96);
+    }
+
+    /* Modals (iOS Safari Full-Screen Flex Centered Sheet Fix) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.58);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      background: var(--white);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.2);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: var(--slate-300);
+      border-radius: 4px;
+      margin: 10px auto 4px;
+      flex-shrink: 0;
+    }
+
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 18px 12px;
+      border-bottom: 1px solid var(--slate-100);
+      flex-shrink: 0;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy-900);
+    }
+
+    .sheet-close {
+      background: var(--slate-100);
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      color: var(--slate-600);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .sheet-body {
+      padding: 16px 18px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      flex: 1;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--slate-700);
+      margin-bottom: 6px;
+    }
+
+    .form-label .req {
+      color: var(--rose-600);
+    }
+
+    .form-input, .form-textarea, .form-select {
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+      border: 1px solid var(--slate-300);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 16px;
+      font-family: inherit;
+      color: var(--navy-900);
+      background: var(--slate-50);
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .form-input:focus, .form-textarea:focus, .form-select:focus {
+      outline: none;
+      border-color: var(--navy-900);
+      background: var(--white);
+    }
+
     .time-grid {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
     }
 
-    /* Floating Action Button Container (No left: 50%) */
-    .fab-container {
-      position: fixed;
-      bottom: calc(20px + env(safe-area-inset-bottom));
-      left: 0;
-      right: 0;
+    .toggle-row {
       display: flex;
-      justify-content: center;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .toggle-row-text {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--navy-800);
+    }
+
+    .toggle-row-sub {
+      font-size: 12px;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+
+    /* Pill Selector */
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill-option {
+      border: 1px solid var(--slate-300);
+      background: var(--white);
+      color: var(--slate-700);
+      border-radius: 999px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-option.active {
+      background: var(--navy-900);
+      border-color: var(--navy-900);
+      color: var(--white);
+    }
+
+    .dot-swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Highlight Color Swatches */
+    .color-swatch-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .color-swatch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--slate-200);
+      background: var(--white);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--slate-700);
+      cursor: pointer;
+    }
+
+    .color-swatch-btn.active {
+      border-color: var(--navy-900);
+      box-shadow: 0 0 0 1px var(--navy-900);
+    }
+
+    .swatch-box {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(0, 0, 0, 0.12);
+    }
+
+    /* Status Segmented Control */
+    .seg-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .seg-btn {
+      border: 1px solid var(--slate-300);
+      background: var(--white);
+      color: var(--slate-700);
+      padding: 10px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--navy-900);
+      border-color: var(--navy-900);
+      color: var(--white);
+    }
+
+    .seg-btn.active.pending-active {
+      background: #fef3c7;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+
+    /* Repeat Box */
+    .repeat-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 6px;
+    }
+
+    .quick-range-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .quick-range-btn {
+      flex: 1;
+      border: 1px solid var(--slate-300);
+      background: var(--white);
+      color: var(--slate-700);
+      border-radius: 8px;
+      padding: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .repeat-preview {
+      margin-top: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--blue-600);
+    }
+
+    /* Action Buttons */
+    .btn-block {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--navy-900);
+      color: var(--white);
+    }
+
+    .btn-gold {
+      background: #c59b5f;
+      color: #0b1220;
+    }
+
+    .btn-secondary {
+      background: var(--slate-100);
+      color: var(--slate-700);
+      border: 1px solid var(--slate-300);
+    }
+
+    .btn-danger {
+      background: #fff1f2;
+      color: var(--rose-600);
+      border: 1px solid #fecdd3;
+      margin-top: 10px;
+    }
+
+    .btn-danger.confirming {
+      background: var(--rose-600);
+      color: var(--white);
+      border-color: var(--rose-600);
+    }
+
+    /* Export Preview Modal */
+    .preview-img-wrap {
+      background: var(--slate-200);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      margin: 12px 0;
+    }
+
+    .preview-img-wrap img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    }
+
+    .preview-hint {
+      font-size: 13px;
+      color: var(--slate-600);
+      text-align: center;
+      margin: 0 0 10px;
+      line-height: 1.45;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(82px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--white);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      opacity: 0;
       pointer-events: none;
-      z-index: 30;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    /* Subtle Scrollbar */
-    ::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 9999px;
-    }
-
-    /* Export Mode Overrides: Hide interactive chrome & ensure crisp padding */
-    .export-mode .no-export,
-    .is-exporting .no-export {
-      display: none !important;
-    }
-    .export-mode,
-    .is-exporting {
-      padding: 24px 18px 26px 18px !important;
-      background-color: #F1F5F9 !important;
-      border-radius: 0 !important;
-    }
-
-    /* iOS Safari html2canvas CJK Baseline & Alignment Calibration (Applied only in cloned DOM) */
-    .is-exporting .export-badge {
-      display: inline-block !important;
-      line-height: 1 !important;
-      padding-top: 3px !important;
-      padding-bottom: 7px !important;
-      vertical-align: middle !important;
-      letter-spacing: 0 !important;
-      position: relative !important;
-      top: 1px !important;
-    }
-    .is-exporting #header-badge.export-badge {
-      top: 0 !important;
-    }
-    .is-exporting .export-section-bar {
-      position: relative !important;
-      top: 3px !important;
-    }
-    .is-exporting .export-icon {
-      display: inline-block !important;
-      position: relative !important;
-      top: 3px !important;
-      flex-shrink: 0 !important;
-    }
-
-    /* Smooth Animations */
-    @keyframes slideUp {
-      from { transform: translateY(100%); opacity: 0.75; }
-      to   { transform: translateY(0); opacity: 1; }
-    }
-    .animate-slide-up {
-      animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to   { opacity: 1; }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.18s ease-out forwards;
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
   </style>
 </head>
-<body class="min-h-screen flex justify-center items-start sm:py-6">
+<body>
 
-  <!-- ========================================================= -->
-  <!-- MAIN MOBILE APP SHELL (Max Width 520px)                   -->
-  <!-- ========================================================= -->
-  <div class="w-full max-w-[520px] min-h-screen sm:min-h-[840px] bg-slatex-100 sm:rounded-3xl sm:shadow-2xl overflow-hidden flex flex-col relative border border-slatex-200/90">
-
-    <!-- 1. TOP ACTION BAR (Sticky, Excluded from PNG Export) -->
-    <header class="bg-navy-900 text-white px-4 py-3 flex items-center justify-between gap-2 sticky top-0 z-20 shadow-sm">
-      <button id="btn-open-tools" type="button" class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 transition active:scale-95">
-        <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
+  <!-- Top Navigation Bar -->
+  <header class="app-bar">
+    <div class="app-bar-left">
+      <button class="top-btn" id="btnManage" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         管理
       </button>
+    </div>
+    <div class="app-bar-right">
+      <button class="top-btn" id="btnCopyText" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        複製文字
+      </button>
+      <button class="top-btn primary" id="btnExportImg" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        下載圖片
+      </button>
+    </div>
+  </header>
 
-      <div class="flex items-center gap-2">
-        <button id="btn-copy-text" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl bg-navy-800 hover:bg-navy-700 text-slate-100 border border-white/10 flex items-center gap-1.5 transition active:scale-95">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-          </svg>
-          複製文字
-        </button>
+  <!-- Date & View Controls -->
+  <section class="controls-strip">
+    <div class="date-control">
+      <label for="startDateInput">起始</label>
+      <input type="date" id="startDateInput" />
+      <button class="today-btn" id="btnToday" type="button">今天</button>
+    </div>
+    <label class="compact-toggle">
+      <span class="switch">
+        <input type="checkbox" id="compactModeToggle" />
+        <span class="slider"></span>
+      </span>
+      精簡模式
+    </label>
+  </section>
 
-        <button id="btn-export" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-xl bg-amberx-700 hover:bg-amberx-600 text-white shadow-sm flex items-center gap-1.5 transition active:scale-95">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
-          </svg>
-          下載圖片
-        </button>
+  <!-- Exportable Schedule Container -->
+  <main id="captureArea" class="capture-wrapper">
+    <!-- Header Banner -->
+    <div class="header-card">
+      <div class="header-info">
+        <div class="header-title-row" id="titleEditTrigger">
+          <h1 class="header-title" id="scheduleTitleText">主管行程安排</h1>
+          <svg class="edit-title-icon no-export" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </div>
+        <p class="header-subtitle" id="dateRangeSubtitle"></p>
       </div>
-    </header>
-
-    <!-- 2. CONTROL BAR (Excluded from PNG Export) -->
-    <div class="bg-white border-b border-slatex-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5">
-        <label for="start-date-input" class="text-xs font-semibold text-slatex-600 shrink-0">起始</label>
-        <input id="start-date-input" type="date" class="font-semibold text-navy-900 bg-slatex-100 border border-slatex-200 rounded-xl px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-navy-700/30" />
-        <button id="btn-reset-today" type="button" class="text-xs text-navy-700 font-semibold px-2.5 py-1.5 rounded-xl bg-navy-50 hover:bg-navy-100 transition active:scale-95 shrink-0">
-          今天
-        </button>
-      </div>
-
-      <!-- Compact Mode Toggle -->
-      <label class="flex items-center gap-2 cursor-pointer select-none py-1">
-        <input id="toggle-compact" type="checkbox" class="sr-only peer" />
-        <div class="w-9 h-5 bg-slatex-200 peer-checked:bg-navy-900 rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-4 after:h-4 after:rounded-full after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"></div>
-        <span class="text-xs font-semibold text-slatex-700">精簡模式</span>
-      </label>
+      <span class="header-badge">7日行程</span>
     </div>
 
-    <!-- ========================================================= -->
-    <!-- 3. EXPORTABLE SCHEDULE AREA (#export-area)                -->
-    <!-- ========================================================= -->
-    <main id="export-area" class="flex-1 px-4 pt-4 pb-28 bg-slatex-100">
+    <!-- 7-Day Section -->
+    <div class="section-header">
+      <div class="section-title-group">
+        <span class="section-bar"></span>
+        <h2 class="section-title">未來七天行程</h2>
+      </div>
+      <span class="section-meta" id="sevenDayCount">共 0 項行程</span>
+    </div>
+    <div id="sevenDayList"></div>
 
-      <!-- Executive Header Banner -->
-      <div class="bg-gradient-to-br from-navy-900 to-navy-800 text-white rounded-2xl px-5 py-5 mb-5 shadow-md relative overflow-hidden">
-        <!-- Subtle Top Gold/Amber Accent Line -->
-        <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amberx-700 via-amberx-100/70 to-transparent"></div>
+    <!-- Future Section (7+ Days, excludes fixed events) -->
+    <div id="futureSection" style="display:none;">
+      <div class="section-header">
+        <div class="section-title-group">
+          <span class="section-bar future"></span>
+          <h2 class="section-title">未來已安排行程</h2>
+        </div>
+        <span class="section-meta" id="futureCount"></span>
+      </div>
+      <div id="futureList"></div>
+    </div>
 
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex-1 min-w-0">
-            <div id="title-edit-trigger" class="inline-flex items-center gap-2 cursor-pointer group">
-              <h1 id="schedule-title-display" class="text-2xl font-bold tracking-wide leading-tight break-words">主管行程安排</h1>
-              <span title="點擊修改標題" class="no-export p-1.5 rounded-lg text-slate-300 group-hover:text-white group-hover:bg-white/10 transition shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 11l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 14.536a2 2 0 01-.879.512L8 16l.952-3.657a2 2 0 01.512-.879z" />
-                </svg>
-              </span>
+    <!-- Reminders Section (Always visible, never hidden on export) -->
+    <div id="reminderSection">
+      <div class="section-header">
+        <div class="section-title-group">
+          <span class="section-bar reminder"></span>
+          <h2 class="section-title">提醒事項</h2>
+        </div>
+        <button class="inline-add-btn no-export" id="btnAddReminder" type="button">＋ 新增提醒</button>
+      </div>
+      <div class="reminder-card" id="reminderListContainer"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="capture-footer">
+      <span>Executive Schedule</span>
+      <span id="updatedAtText"></span>
+    </div>
+  </main>
+
+  <!-- Floating Add Event Button -->
+  <button class="fab" id="fabAddEvent" type="button">＋ 新增行程</button>
+
+  <!-- Modal: Add / Edit Event -->
+  <div class="modal-overlay" id="eventModal">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="eventModalTitle">新增行程</h3>
+        <button class="sheet-close" data-close="eventModal" type="button">×</button>
+      </div>
+      <div class="sheet-body">
+        <form id="eventForm">
+          <input type="hidden" id="evId" />
+
+          <div class="form-group">
+            <label class="form-label" for="evDate">日期 <span class="req">*</span></label>
+            <input type="date" id="evDate" class="form-input" required />
+          </div>
+
+          <div class="form-group">
+            <div class="toggle-row">
+              <div class="toggle-row-text">全天行程</div>
+              <label class="switch">
+                <input type="checkbox" id="evAllDay" />
+                <span class="slider"></span>
+              </label>
             </div>
-            <p id="date-range-subtitle" class="text-sm text-slate-200 mt-1.5 font-medium tracking-wide"></p>
           </div>
 
-          <div class="shrink-0 pt-0.5">
-            <span id="header-badge" class="export-badge inline-block text-[11px] font-semibold tracking-wider px-2.5 py-1 rounded-lg bg-white/10 text-amberx-100 border border-white/15">
-              7日行程
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <!-- SECTION 1: 未來七天行程 -->
-      <section class="mb-7">
-        <div class="flex items-center justify-between mb-3 px-1">
-          <h2 class="text-[15px] font-bold tracking-wider text-navy-900 flex items-center gap-2">
-            <span class="export-section-bar w-1.5 h-4 rounded-full bg-navy-900 inline-block"></span>
-            未來七天行程
-          </h2>
-          <span id="seven-day-count" class="text-xs font-semibold text-slatex-500"></span>
-        </div>
-        <div id="seven-day-list" class="space-y-3">
-          <!-- Rendered dynamically -->
-        </div>
-      </section>
-
-      <!-- SECTION 2: 未來已安排行程 (Strictly after the 7-day window) -->
-      <section id="future-section" class="mb-6 hidden">
-        <div class="flex items-center justify-between mb-3 px-1 pt-4 border-t border-slatex-200">
-          <h2 class="text-[15px] font-bold tracking-wider text-navy-900 flex items-center gap-2">
-            <span class="export-section-bar w-1.5 h-4 rounded-full bg-amberx-700 inline-block"></span>
-            未來已安排行程
-          </h2>
-          <span id="future-day-count" class="text-xs font-semibold text-slatex-500"></span>
-        </div>
-        <div id="future-day-list" class="space-y-3">
-          <!-- Rendered dynamically -->
-        </div>
-      </section>
-
-      <!-- Footer inside Export Card -->
-      <footer class="mt-6 pt-3 border-t border-slatex-200 flex items-center justify-between text-xs text-slatex-500 px-1">
-        <span class="font-medium tracking-wide text-slatex-400">Executive Schedule</span>
-        <span id="last-updated-text" class="font-medium tabular-nums">更新時間：--/-- --:--</span>
-      </footer>
-
-    </main>
-
-    <!-- 4. FLOATING ACTION BUTTON (Hidden during export) -->
-    <div class="fab-container no-export">
-      <div class="w-full max-w-[520px] px-4 flex justify-end">
-        <button id="btn-open-add" type="button" class="pointer-events-auto bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm px-5 py-3.5 rounded-full shadow-xl shadow-navy-900/25 flex items-center gap-2 transition active:scale-95">
-          <svg class="w-4 h-4 text-amberx-100" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          新增行程
-        </button>
-      </div>
-    </div>
-
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL 1: ADD / EDIT EVENT (iOS-Safe Bottom Sheet)         -->
-  <!-- ========================================================= -->
-  <div id="event-modal" class="modal-overlay-sheet hidden">
-    <div id="event-modal-backdrop" class="absolute inset-0 bg-navy-950/55 animate-fade-in"></div>
-    <div class="bottom-sheet-panel bg-white shadow-2xl p-5 animate-slide-up">
-      <div class="w-10 h-1 bg-slatex-200 rounded-full mx-auto mb-4"></div>
-
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="modal-heading" class="text-lg font-bold text-navy-900">新增行程</h3>
-        <button id="btn-close-modal" type="button" class="p-2 rounded-full text-slatex-400 hover:bg-slatex-100 hover:text-navy-900 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <form id="event-form" class="space-y-4">
-        <input type="hidden" id="event-id" />
-
-        <!-- Date & All-Day Toggle -->
-        <div class="flex items-end justify-between gap-2.5">
-          <div class="flex-1 min-w-0">
-            <label for="event-date" class="block text-xs font-semibold text-slatex-700 mb-1.5">日期 <span class="text-amberx-700">*</span></label>
-            <input id="event-date" type="date" required class="font-medium bg-slatex-50 border border-slatex-200 rounded-xl px-3 py-2 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700" />
-          </div>
-
-          <label class="shrink-0 flex items-center gap-2 cursor-pointer select-none bg-slatex-50 border border-slatex-200 rounded-xl px-3 h-[44px]">
-            <input id="event-all-day" type="checkbox" class="sr-only peer" />
-            <div class="w-8 h-4.5 bg-slatex-300 peer-checked:bg-navy-900 rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-3.5 after:h-3.5 after:rounded-full after:transition-transform peer-checked:after:translate-x-3.5"></div>
-            <span class="text-xs font-semibold text-slatex-700">全天</span>
-          </label>
-        </div>
-
-        <!-- Start & End Time (Strict 2-col minmax grid) -->
-        <div id="time-fields-row" class="time-grid">
-          <div class="min-w-0">
-            <label for="event-start-time" class="block text-xs font-semibold text-slatex-700 mb-1.5">開始時間</label>
-            <input id="event-start-time" type="time" class="font-medium bg-slatex-50 border border-slatex-200 rounded-xl px-3 py-2 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700" />
-          </div>
-          <div class="min-w-0">
-            <label for="event-end-time" class="block text-xs font-semibold text-slatex-700 mb-1.5">結束時間（選填）</label>
-            <input id="event-end-time" type="time" class="font-medium bg-slatex-50 border border-slatex-200 rounded-xl px-3 py-2 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700" />
-          </div>
-        </div>
-
-        <!-- Event Title -->
-        <div>
-          <label for="event-title" class="block text-xs font-semibold text-slatex-700 mb-1.5">行程內容 <span class="text-amberx-700">*</span></label>
-          <input id="event-title" type="text" required placeholder="例如：每日部門早會、董事會季度檢討" class="font-medium bg-slatex-50 border border-slatex-200 rounded-xl px-3.5 py-2.5 text-navy-900 placeholder:text-slatex-400 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700" />
-        </div>
-
-        <!-- Location -->
-        <div>
-          <label for="event-location" class="block text-xs font-semibold text-slatex-700 mb-1.5">地點（選填）</label>
-          <input id="event-location" type="text" placeholder="例如：總部 18 樓會議室、四季酒店" class="bg-slatex-50 border border-slatex-200 rounded-xl px-3.5 py-2.5 text-navy-900 placeholder:text-slatex-400 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700" />
-        </div>
-
-        <!-- Notes / Attendees -->
-        <div>
-          <label for="event-note" class="block text-xs font-semibold text-slatex-700 mb-1.5">備註／同行人員（選填）</label>
-          <input id="event-note" type="text" placeholder="例如：陳副總同行、需備妥財務簡報" class="bg-slatex-50 border border-slatex-200 rounded-xl px-3.5 py-2.5 text-navy-900 placeholder:text-slatex-400 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700" />
-        </div>
-
-        <!-- Category Pills -->
-        <div>
-          <label class="block text-xs font-semibold text-slatex-700 mb-2">類別</label>
-          <div id="category-selector" class="flex flex-wrap gap-2">
-            <button type="button" data-cat="會議" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#1E3A5F]"></span>會議
-            </button>
-            <button type="button" data-cat="餐敘" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#B45309]"></span>餐敘
-            </button>
-            <button type="button" data-cat="外訪" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#0369A1]"></span>外訪
-            </button>
-            <button type="button" data-cat="交通" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#0F766E]"></span>交通
-            </button>
-            <button type="button" data-cat="其他" class="cat-pill px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#64748B]"></span>其他
-            </button>
-          </div>
-          <input type="hidden" id="event-category" value="會議" />
-        </div>
-
-        <!-- Status Segmented Toggle -->
-        <div>
-          <label class="block text-xs font-semibold text-slatex-700 mb-2">狀態</label>
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" data-status="已確認" class="status-pill py-2.5 rounded-xl text-xs font-semibold border transition">已確認</button>
-            <button type="button" data-status="待定" class="status-pill py-2.5 rounded-xl text-xs font-semibold border transition">待定</button>
-          </div>
-          <input type="hidden" id="event-status" value="已確認" />
-        </div>
-
-        <!-- Fixed / Recurring Visibility Toggle (Available for both Add & Edit) -->
-        <div class="bg-slatex-50 border border-slatex-200 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <label for="event-is-fixed" class="block text-xs font-bold text-navy-900 cursor-pointer">
-              固定行程（不顯示於七天後未來行程）
-            </label>
-            <p class="text-[11px] text-slatex-500 mt-0.5 leading-snug">
-              僅顯示於未來七天內，日期推進進入七天視窗時會自動出現
-            </p>
-          </div>
-          <label class="shrink-0 cursor-pointer select-none">
-            <input id="event-is-fixed" type="checkbox" class="sr-only peer" />
-            <div class="w-10 h-5.5 bg-slatex-300 peer-checked:bg-navy-900 rounded-full relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:w-4.5 after:h-4.5 after:rounded-full after:shadow-sm after:transition-transform peer-checked:after:translate-x-4.5"></div>
-          </label>
-        </div>
-
-        <!-- NEW: Recurring / Batch-Add Section (Shown only when adding a new event) -->
-        <div id="repeat-section" class="pt-3 border-t border-slatex-200">
-          <div class="flex items-center justify-between mb-2">
-            <label class="text-xs font-bold text-navy-900">重複設定（批次加入）</label>
-            <span class="text-[11px] text-slatex-400">可獨立修改單日行程</span>
-          </div>
-
-          <!-- Frequency Pills -->
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <button type="button" data-repeat="none" class="repeat-pill py-2 px-2 rounded-xl text-xs font-semibold border transition">不重複</button>
-            <button type="button" data-repeat="weekdays" class="repeat-pill py-2 px-2 rounded-xl text-xs font-semibold border transition">週一至週五</button>
-            <button type="button" data-repeat="daily" class="repeat-pill py-2 px-2 rounded-xl text-xs font-semibold border transition">每天</button>
-            <button type="button" data-repeat="weekly" class="repeat-pill py-2 px-2 rounded-xl text-xs font-semibold border transition">每週同日</button>
-          </div>
-          <input type="hidden" id="event-repeat" value="none" />
-
-          <!-- Repeat Range Sub-Panel (Revealed when repeat != none) -->
-          <div id="repeat-subpanel" class="hidden mt-3 bg-slatex-50 border border-slatex-200 rounded-2xl p-3.5 space-y-3">
+          <div class="form-group time-grid" id="timeInputsWrap">
             <div>
-              <label for="repeat-end-date" class="block text-xs font-semibold text-slatex-700 mb-1.5">重複至（結束日期）</label>
-              <input id="repeat-end-date" type="date" class="font-medium bg-white border border-slatex-200 rounded-xl px-3 py-2 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700" />
+              <label class="form-label" for="evStartTime">開始時間</label>
+              <input type="time" id="evStartTime" class="form-input" value="10:00" />
             </div>
-
-            <!-- Quick Duration Chips -->
-            <div class="flex items-center gap-2">
-              <span class="text-[11px] font-medium text-slatex-500 shrink-0">快速設定：</span>
-              <button type="button" data-duration="2w" class="duration-chip flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white border border-slatex-200 text-navy-900 hover:bg-navy-50 hover:border-navy-700/40 transition active:scale-95">+2週</button>
-              <button type="button" data-duration="1m" class="duration-chip flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white border border-slatex-200 text-navy-900 hover:bg-navy-50 hover:border-navy-700/40 transition active:scale-95">+1個月</button>
-              <button type="button" data-duration="2m" class="duration-chip flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold bg-white border border-slatex-200 text-navy-900 hover:bg-navy-50 hover:border-navy-700/40 transition active:scale-95">+2個月</button>
-            </div>
-
-            <!-- Live Summary Badge -->
-            <div id="repeat-summary-badge" class="text-xs font-semibold px-3 py-2 rounded-xl bg-navy-100 text-navy-900 flex items-center gap-1.5">
-              <!-- Populated dynamically -->
+            <div>
+              <label class="form-label" for="evEndTime">結束時間（選填）</label>
+              <input type="time" id="evEndTime" class="form-input" />
             </div>
           </div>
-        </div>
 
-        <!-- Form Actions -->
-        <div class="pt-2 flex items-center gap-2.5">
-          <button id="btn-delete-event" type="button" class="hidden px-4 py-3 rounded-xl text-sm font-semibold text-mrose-700 bg-mrose-50 border border-mrose-100 hover:bg-mrose-100 transition">
-            刪除行程
-          </button>
-          <button id="btn-submit-event" type="submit" class="flex-1 bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm py-3 rounded-xl shadow-sm transition active:scale-[0.99]">
-            儲存行程
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL 2: EDIT SCHEDULE TITLE                              -->
-  <!-- ========================================================= -->
-  <div id="title-modal" class="modal-overlay-center hidden">
-    <div id="title-modal-backdrop" class="absolute inset-0 bg-navy-950/55 animate-fade-in"></div>
-    <div class="relative z-10 w-full max-w-[360px] bg-white rounded-2xl shadow-2xl p-5 animate-fade-in">
-      <h3 class="text-base font-bold text-navy-900 mb-3">修改行程表標題</h3>
-      <input id="title-input" type="text" maxlength="24" placeholder="例如：主管行程安排、董事長本週行程" class="font-medium bg-slatex-50 border border-slatex-200 rounded-xl px-3.5 py-2.5 text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-700/30 mb-4" />
-      <div class="flex justify-end gap-2">
-        <button id="btn-cancel-title" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slatex-600 bg-slatex-100 hover:bg-slatex-200 transition">取消</button>
-        <button id="btn-save-title" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-navy-900 hover:bg-navy-800 transition">確定</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- MODAL 3: MANAGEMENT (Backup / Restore / Clear Expired)    -->
-  <!-- ========================================================= -->
-  <div id="tools-modal" class="modal-overlay-sheet hidden">
-    <div id="tools-modal-backdrop" class="absolute inset-0 bg-navy-950/55 animate-fade-in"></div>
-    <div class="bottom-sheet-panel bg-white shadow-2xl p-5 animate-slide-up">
-      <div class="w-10 h-1 bg-slatex-200 rounded-full mx-auto mb-4"></div>
-
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-navy-900">資料管理與備份</h3>
-        <button id="btn-close-tools" type="button" class="p-2 rounded-full text-slatex-400 hover:bg-slatex-100 hover:text-navy-900 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="space-y-4">
-        <!-- JSON Backup Export -->
-        <div class="bg-slatex-50 border border-slatex-200 rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-2">
-            <h4 class="text-sm font-bold text-navy-900">備份行程資料</h4>
-            <button id="btn-copy-backup" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 text-white transition active:scale-95">
-              複製備份碼
-            </button>
+          <div class="form-group">
+            <label class="form-label" for="evTitle">行程內容 <span class="req">*</span></label>
+            <input type="text" id="evTitle" class="form-input" placeholder="例如：集團管理層例會、重要晚宴" required />
           </div>
-          <p class="text-xs text-slatex-500 mb-2">更換手機或清除瀏覽器快取前，可複製以下 JSON 備份碼保存至備忘錄。</p>
-          <textarea id="backup-output" readonly rows="3" class="!text-[12px] font-mono bg-white border border-slatex-200 rounded-xl p-2.5 text-slatex-600 focus:outline-none"></textarea>
-        </div>
 
-        <!-- JSON Backup Restore -->
-        <div class="bg-slatex-50 border border-slatex-200 rounded-2xl p-4">
-          <h4 class="text-sm font-bold text-navy-900 mb-1.5">還原行程資料</h4>
-          <p class="text-xs text-slatex-500 mb-2">貼上先前儲存的 JSON 備份碼，將覆蓋目前的行程紀錄。</p>
-          <textarea id="restore-input" rows="3" placeholder="在此貼上備份碼..." class="!text-[12px] font-mono bg-white border border-slatex-200 rounded-xl p-2.5 text-navy-900 placeholder:text-slatex-400 focus:outline-none focus:ring-2 focus:ring-navy-700/30 mb-2.5"></textarea>
-          <button id="btn-restore-backup" type="button" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-white border border-navy-900 text-navy-900 hover:bg-navy-50 transition">
-            匯入並還原資料
-          </button>
-        </div>
-
-        <!-- Clear Expired Events -->
-        <div class="bg-slatex-50 border border-slatex-200 rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div>
-            <h4 class="text-sm font-bold text-navy-900">清除過期行程</h4>
-            <p class="text-xs text-slatex-500 mt-0.5">移除今天以前的所有歷史行程紀錄。</p>
+          <div class="form-group">
+            <label class="form-label" for="evLocation">地點（選填）</label>
+            <input type="text" id="evLocation" class="form-input" placeholder="例如：18 樓會議室、文華東方酒店" />
           </div>
-          <button id="btn-clear-past" type="button" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slatex-200 hover:bg-slatex-300 text-navy-900 transition">
-            清除過期
-          </button>
+
+          <div class="form-group">
+            <label class="form-label" for="evNotes">備註／同行人員（選填）</label>
+            <input type="text" id="evNotes" class="form-input" placeholder="例如：財務總監出席、需備妥簡報" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">類別</label>
+            <div class="pill-group" id="categoryGroup">
+              <button type="button" class="pill-option active" data-cat="meeting"><span class="dot-swatch" style="background:#0f172a"></span>會議</button>
+              <button type="button" class="pill-option" data-cat="dining"><span class="dot-swatch" style="background:#d97706"></span>餐敘</button>
+              <button type="button" class="pill-option" data-cat="visit"><span class="dot-swatch" style="background:#2563eb"></span>外訪</button>
+              <button type="button" class="pill-option" data-cat="travel"><span class="dot-swatch" style="background:#0d9488"></span>交通</button>
+              <button type="button" class="pill-option" data-cat="other"><span class="dot-swatch" style="background:#64748b"></span>其他</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">狀態</label>
+            <div class="seg-control">
+              <button type="button" class="seg-btn active" data-status="confirmed">已確認</button>
+              <button type="button" class="seg-btn" data-status="pending">待定</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">整行強調顏色</label>
+            <div class="color-swatch-group" id="highlightGroup">
+              <button type="button" class="color-swatch-btn active" data-hl="none"><span class="swatch-box" style="background:#ffffff"></span>無</button>
+              <button type="button" class="color-swatch-btn" data-hl="amber"><span class="swatch-box" style="background:#fef3c7"></span>淡琥珀</button>
+              <button type="button" class="color-swatch-btn" data-hl="blue"><span class="swatch-box" style="background:#dbeafe"></span>淡海藍</button>
+              <button type="button" class="color-swatch-btn" data-hl="green"><span class="swatch-box" style="background:#ccfbf1"></span>淡青綠</button>
+              <button type="button" class="color-swatch-btn" data-hl="rose"><span class="swatch-box" style="background:#ffe4e6"></span>淡玫瑰</button>
+              <button type="button" class="color-swatch-btn" data-hl="purple"><span class="swatch-box" style="background:#ede9fe"></span>淡紫灰</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="toggle-row">
+              <div>
+                <div class="toggle-row-text">固定行程</div>
+                <div class="toggle-row-sub">僅於七天內顯示，不列入七天後未來行程</div>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="evIsFixed" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Repeat Section (Only when creating new event) -->
+          <div class="form-group" id="repeatSection">
+            <label class="form-label">重複設定（批次加入）</label>
+            <div class="repeat-box">
+              <div class="pill-group" id="repeatFreqGroup">
+                <button type="button" class="pill-option active" data-freq="none">不重複</button>
+                <button type="button" class="pill-option" data-freq="weekdays">週一至週五</button>
+                <button type="button" class="pill-option" data-freq="daily">每天</button>
+                <button type="button" class="pill-option" data-freq="weekly">每週同日</button>
+              </div>
+              <div id="repeatEndWrap" style="display:none; margin-top:12px;">
+                <label class="form-label" for="evRepeatUntil">重複結束日期</label>
+                <input type="date" id="evRepeatUntil" class="form-input" />
+                <div class="quick-range-row">
+                  <button type="button" class="quick-range-btn" data-days="14">+2週</button>
+                  <button type="button" class="quick-range-btn" data-days="30">+1個月</button>
+                  <button type="button" class="quick-range-btn" data-days="60">+2個月</button>
+                </div>
+                <div class="repeat-preview" id="repeatPreviewText"></div>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-block btn-primary">儲存行程</button>
+          <button type="button" class="btn-block btn-danger" id="btnDeleteEvent" style="display:none;">刪除此行程</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Reminder -->
+  <div class="modal-overlay" id="reminderModal">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title" id="reminderModalTitle">新增提醒事項</h3>
+        <button class="sheet-close" data-close="reminderModal" type="button">×</button>
+      </div>
+      <div class="sheet-body">
+        <form id="reminderForm">
+          <input type="hidden" id="remId" />
+          <div class="form-group">
+            <label class="form-label" for="remText">提醒內容 <span class="req">*</span></label>
+            <input type="text" id="remText" class="form-input" placeholder="例如：簽署年度預算文件、回覆銀行信件" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="remNote">補充說明／期限（選填）</label>
+            <input type="text" id="remNote" class="form-input" placeholder="例如：週五中午前需回覆" />
+          </div>
+          <div class="form-group">
+            <div class="toggle-row">
+              <div class="toggle-row-text">標記為「重要」提醒</div>
+              <label class="switch">
+                <input type="checkbox" id="remImportant" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+          <button type="submit" class="btn-block btn-primary">儲存提醒</button>
+          <button type="button" class="btn-block btn-danger" id="btnDeleteReminder" style="display:none;">刪除此提醒</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Title -->
+  <div class="modal-overlay" id="titleModal">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">編輯標題名稱</h3>
+        <button class="sheet-close" data-close="titleModal" type="button">×</button>
+      </div>
+      <div class="sheet-body">
+        <form id="titleForm">
+          <div class="form-group">
+            <label class="form-label" for="titleInput">行程表主標題</label>
+            <input type="text" id="titleInput" class="form-input" placeholder="例如：主管行程安排" required />
+          </div>
+          <button type="submit" class="btn-block btn-primary">儲存標題</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Manage / Backup -->
+  <div class="modal-overlay" id="manageModal">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">資料管理與備份</h3>
+        <button class="sheet-close" data-close="manageModal" type="button">×</button>
+      </div>
+      <div class="sheet-body">
+        <div class="form-group">
+          <label class="form-label">備份與還原（換手機或清除快取用）</label>
+          <button type="button" class="btn-block btn-secondary" id="btnCopyBackup" style="margin-bottom:8px;">複製完整備份碼（JSON）</button>
+          <textarea id="restoreInput" class="form-textarea" rows="3" placeholder="貼上先前複製的備份碼後點擊下方還原"></textarea>
+          <button type="button" class="btn-block btn-primary" id="btnRestoreBackup" style="margin-top:8px;">從備份碼還原資料</button>
         </div>
 
-        <!-- Batch Delete Fixed Events -->
-        <div class="bg-slatex-50 border border-slatex-200 rounded-2xl p-4 flex items-center justify-between gap-3">
-          <div>
-            <h4 class="text-sm font-bold text-navy-900">批次刪除固定行程</h4>
-            <p class="text-xs text-slatex-500 mt-0.5">一次移除所有標記為「固定行程」的紀錄。</p>
-          </div>
-          <button id="btn-clear-fixed" type="button" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-mrose-50 hover:bg-mrose-100 text-mrose-700 border border-mrose-100 transition">
-            清除固定
-          </button>
+        <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;" />
+
+        <div class="form-group">
+          <label class="form-label">批次維護</label>
+          <button type="button" class="btn-block btn-danger" id="btnClearExpired" style="margin-top:0;">清除過期行程（今天以前）</button>
+          <button type="button" class="btn-block btn-danger" id="btnClearFixed">批次刪除所有固定行程</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- MODAL 4: HIGH-RES PNG PREVIEW (iPhone Friendly)           -->
-  <!-- ========================================================= -->
-  <div id="preview-modal" class="fixed inset-0 z-[1100] hidden flex flex-col bg-navy-950/92 animate-fade-in">
-    <div class="flex items-center justify-between px-4 py-3.5 text-white border-b border-white/10">
-      <div>
-        <h3 class="text-sm font-bold">行程表圖片已生成（3x 高清）</h3>
-        <p id="preview-modal-subtitle" class="text-xs text-amberx-100 mt-0.5">點擊下方「開啟分享頁」或長按圖片儲存</p>
+  <!-- Modal: Image Export Preview & Share Fallback -->
+  <div class="modal-overlay" id="exportModal">
+    <div class="bottom-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <h3 class="sheet-title">行程表圖片已就緒</h3>
+        <button class="sheet-close" data-close="exportModal" type="button">×</button>
       </div>
-      <button id="btn-close-preview" type="button" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold transition">
-        關閉
-      </button>
-    </div>
-
-    <!-- Prominent Native Share Trigger (Shown when Web Share API supports files) -->
-    <div id="preview-share-bar" class="hidden px-4 py-3 bg-navy-900/95 border-b border-white/10 flex justify-center">
-      <button id="btn-native-share" type="button" class="w-full max-w-[460px] bg-amberx-700 hover:bg-amberx-600 text-white font-bold text-sm py-3 rounded-xl shadow-lg flex items-center justify-center gap-2 transition active:scale-[0.98]">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13" />
-        </svg>
-        開啟分享頁（傳送至 WhatsApp / WeChat / 儲存）
-      </button>
-    </div>
-
-    <div class="flex-1 overflow-y-auto p-4 flex justify-center items-start">
-      <img id="exported-img" alt="匯出的主管行程表" class="w-full max-w-[460px] rounded-xl shadow-2xl border border-white/15" />
-    </div>
-
-    <div class="p-4 bg-navy-900 border-t border-white/10 flex justify-center" style="padding-bottom: calc(16px + env(safe-area-inset-bottom));">
-      <a id="btn-manual-download" download="schedule.png" class="w-full max-w-[460px] text-center bg-white/15 hover:bg-white/25 text-white font-semibold text-sm py-3 rounded-xl border border-white/15 transition">
-        儲存檔案（PNG）
-      </a>
+      <div class="sheet-body">
+        <button type="button" class="btn-block btn-gold" id="btnModalShare" style="margin-bottom:10px;">開啟手機分享頁（WhatsApp / WeChat）</button>
+        <p class="preview-hint">若未自動彈出分享頁，可點擊上方按鈕，或直接<strong>長按下方圖片</strong>儲存至相簿</p>
+        <div class="preview-img-wrap">
+          <img id="exportPreviewImg" alt="行程表預覽" />
+        </div>
+        <button type="button" class="btn-block btn-secondary" id="btnModalDownload">儲存圖片檔案（PNG）</button>
+      </div>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-16 left-0 right-0 flex justify-center z-[1200] pointer-events-none opacity-0 transition-opacity duration-200 px-4">
-    <div id="toast-msg" class="bg-navy-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl border border-white/15 text-center"></div>
-  </div>
+  <div class="toast" id="toast"></div>
 
   <script>
-    // =========================================================
-    // CONSTANTS & APPLICATION STATE
-    // =========================================================
-    // Preserve existing localStorage keys so prior data migrates seamlessly
-    const STORAGE_KEY_EVENTS  = 'exec_schedule_v2_events';
-    const STORAGE_KEY_TITLE   = 'exec_schedule_v2_title';
-    const STORAGE_KEY_COMPACT = 'exec_schedule_v2_compact';
-    const STORAGE_KEY_UPDATED = 'exec_schedule_v2_updated';
-
-    const MAX_RECURRING_COUNT = 120;
-    const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
-
-    // Executive Category Palette
-    const CATEGORY_META = {
-      '會議': { bar: 'bg-[#1E3A5F]', badge: 'bg-[#EBF0F7] text-[#1E3A5F]' },
-      '餐敘': { bar: 'bg-[#B45309]', badge: 'bg-[#FEF3C7] text-[#92400E]' },
-      '外訪': { bar: 'bg-[#0369A1]', badge: 'bg-[#E0F2FE] text-[#0369A1]' },
-      '交通': { bar: 'bg-[#0F766E]', badge: 'bg-[#CCFBF1] text-[#0F766E]' },
-      '差旅': { bar: 'bg-[#0F766E]', badge: 'bg-[#CCFBF1] text-[#0F766E]' },
-      '其他': { bar: 'bg-[#64748B]', badge: 'bg-[#F1F5F9] text-[#475569]' }
-    };
-
-    const REPEAT_LABELS = {
-      'none':     '不重複',
-      'weekdays': '週一至週五',
-      'daily':    '每天',
-      'weekly':   '每週同日'
-    };
-
-    let events = [];
-    let scheduleTitle = '主管行程安排';
-    let compactMode = false;
-    let startDateStr = toLocalDateStr(new Date());
-
-    // Two-step safe confirmation flags (strictly no alert/confirm)
-    let deleteConfirmPending = false;
-    let clearPastConfirmPending = false;
-    let clearFixedConfirmPending = false;
-    let restoreConfirmPending = false;
-
-    // =========================================================
-    // DATE & FORMAT UTILITIES
-    // =========================================================
-    function toLocalDateStr(date) {
-      const y = date.getFullYear();
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
-
-    function parseLocalDate(dateStr) {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      return new Date(y, m - 1, d);
-    }
-
-    function addDays(dateStr, days) {
-      const dt = parseLocalDate(dateStr);
-      dt.setDate(dt.getDate() + days);
-      return toLocalDateStr(dt);
-    }
-
-    function addMonths(dateStr, months) {
-      const dt = parseLocalDate(dateStr);
-      const targetDay = dt.getDate();
-      dt.setDate(1);
-      dt.setMonth(dt.getMonth() + months);
-      const maxDay = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
-      dt.setDate(Math.min(targetDay, maxDay));
-      return toLocalDateStr(dt);
-    }
-
-    function formatDisplayDate(dateStr, includeYear = false) {
-      const dt = parseLocalDate(dateStr);
-      const y = dt.getFullYear();
-      const m = dt.getMonth() + 1;
-      const d = dt.getDate();
-      const w = WEEKDAYS[dt.getDay()];
-      return {
-        year: y,
-        md: includeYear ? `${y}/${m}/${d}` : `${m}/${d}`,
-        weekday: w,
-        full: `${m}/${d} ${w}`
+    (function () {
+      const STORAGE_KEYS = {
+        events: 'exec_schedule_events_v2',
+        reminders: 'exec_schedule_reminders_v1',
+        title: 'exec_schedule_title_v2',
+        compact: 'exec_schedule_compact_v2'
       };
-    }
 
-    function formatShortTimestamp(date) {
-      const m = String(date.getMonth() + 1).padStart(2, '0');
-      const d = String(date.getDate()).padStart(2, '0');
-      const hh = String(date.getHours()).padStart(2, '0');
-      const mm = String(date.getMinutes()).padStart(2, '0');
-      return `${m}/${d} ${hh}:${mm}`;
-    }
+      const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+      const CAT_LABELS = {
+        meeting: '會議',
+        dining: '餐敘',
+        visit: '外訪',
+        travel: '交通',
+        other: '其他'
+      };
 
-    function formatEventTimeLabel(ev) {
-      if (ev.allDay) return '全天';
-      if (ev.startTime && ev.endTime) return `${ev.startTime}–${ev.endTime}`;
-      if (ev.startTime) return ev.startTime;
-      return '時間待定';
-    }
+      let events = loadJSON(STORAGE_KEYS.events, []);
+      let reminders = loadJSON(STORAGE_KEYS.reminders, []);
+      let scheduleTitle = localStorage.getItem(STORAGE_KEYS.title) || '主管行程安排';
+      let compactMode = localStorage.getItem(STORAGE_KEYS.compact) === 'true';
+      let startDateStr = formatDateYMD(new Date());
 
-    function escapeHTML(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
+      let selectedCategory = 'meeting';
+      let selectedStatus = 'confirmed';
+      let selectedHighlight = 'none';
+      let selectedRepeatFreq = 'none';
+      let cachedExportFile = null;
+      let cachedExportDataUrl = '';
 
-    // Reliable clipboard copy for iOS Safari & iFrames
-    function copyTextToClipboard(text) {
-      try {
-        const textarea = document.createElement('textarea');
-        textarea.value = text;
-        textarea.setAttribute('readonly', '');
-        textarea.style.position = 'fixed';
-        textarea.style.top = '-9999px';
-        textarea.style.left = '-9999px';
-        document.body.appendChild(textarea);
-        textarea.focus();
-        textarea.select();
-        const ok = document.execCommand('copy');
-        document.body.removeChild(textarea);
-        return ok;
-      } catch (err) {
-        console.error('Copy failed:', err);
-        return false;
-      }
-    }
+      // DOM elements
+      const startDateInput = document.getElementById('startDateInput');
+      const compactModeToggle = document.getElementById('compactModeToggle');
+      const scheduleTitleText = document.getElementById('scheduleTitleText');
+      const dateRangeSubtitle = document.getElementById('dateRangeSubtitle');
+      const sevenDayCount = document.getElementById('sevenDayCount');
+      const sevenDayList = document.getElementById('sevenDayList');
+      const futureSection = document.getElementById('futureSection');
+      const futureCount = document.getElementById('futureCount');
+      const futureList = document.getElementById('futureList');
+      const reminderListContainer = document.getElementById('reminderListContainer');
+      const updatedAtText = document.getElementById('updatedAtText');
+      const toastEl = document.getElementById('toast');
 
-    // =========================================================
-    // RECURRING DATE GENERATOR (NEW FEATURE)
-    // =========================================================
-    function generateRecurringDates(startStr, endStr, repeatType) {
-      if (!startStr) return [];
-      if (repeatType === 'none') return [startStr];
-      if (!endStr || endStr < startStr) return [];
-
-      const dates = [];
-      const startDt = parseLocalDate(startStr);
-      const endDt = parseLocalDate(endStr);
-      const startWeekday = startDt.getDay();
-
-      const cursor = new Date(startDt.getTime());
-      while (cursor <= endDt && dates.length < MAX_RECURRING_COUNT) {
-        const dayOfWeek = cursor.getDay();
-        let match = false;
-
-        if (repeatType === 'daily') {
-          match = true;
-        } else if (repeatType === 'weekdays') {
-          match = dayOfWeek >= 1 && dayOfWeek <= 5; // Mon - Fri
-        } else if (repeatType === 'weekly') {
-          match = dayOfWeek === startWeekday;
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
         }
-
-        if (match) {
-          dates.push(toLocalDateStr(cursor));
-        }
-        cursor.setDate(cursor.getDate() + 1);
-      }
-      return dates;
-    }
-
-    // =========================================================
-    // LOCAL STORAGE PERSISTENCE
-    // =========================================================
-    function loadData() {
-      try {
-        const savedTitle = localStorage.getItem(STORAGE_KEY_TITLE);
-        if (savedTitle) scheduleTitle = savedTitle;
-
-        const savedCompact = localStorage.getItem(STORAGE_KEY_COMPACT);
-        compactMode = savedCompact === 'true';
-        document.getElementById('toggle-compact').checked = compactMode;
-
-        const savedEvents = localStorage.getItem(STORAGE_KEY_EVENTS);
-        if (savedEvents) {
-          events = JSON.parse(savedEvents);
-        } else {
-          // Seed clean executive sample items on first visit
-          const today = toLocalDateStr(new Date());
-          events = [
-            {
-              id: 'sample-1',
-              date: today,
-              allDay: false,
-              startTime: '09:30',
-              endTime: '10:30',
-              title: '集團管理層例會',
-              location: '總部 18 樓行政會議室',
-              note: '財務總監、營運副總出席',
-              category: '會議',
-              status: '已確認'
-            },
-            {
-              id: 'sample-2',
-              date: addDays(today, 2),
-              allDay: false,
-              startTime: '19:00',
-              endTime: '21:00',
-              title: '重要合作夥伴晚宴',
-              location: '文華東方酒店貴賓廂房',
-              note: '林總陪同出席',
-              category: '餐敘',
-              status: '待定'
-            },
-            {
-              id: 'sample-3',
-              date: addDays(today, 9),
-              allDay: true,
-              startTime: '',
-              endTime: '',
-              title: '大灣區分公司實地考察',
-              location: '深圳前海及廣州辦事處',
-              note: '專車接送',
-              category: '外訪',
-              status: '已確認'
-            }
-          ];
-          saveData(false);
-        }
-      } catch (err) {
-        console.error('Error loading localStorage:', err);
-        events = [];
       }
 
-      const savedUpdated = localStorage.getItem(STORAGE_KEY_UPDATED);
-      document.getElementById('last-updated-text').textContent =
-        `更新時間：${savedUpdated || formatShortTimestamp(new Date())}`;
-    }
-
-    function saveData(updateTimestamp = true) {
-      try {
-        localStorage.setItem(STORAGE_KEY_EVENTS, JSON.stringify(events));
-        localStorage.setItem(STORAGE_KEY_TITLE, scheduleTitle);
-        localStorage.setItem(STORAGE_KEY_COMPACT, String(compactMode));
-        if (updateTimestamp) {
-          const nowStr = formatShortTimestamp(new Date());
-          localStorage.setItem(STORAGE_KEY_UPDATED, nowStr);
-          document.getElementById('last-updated-text').textContent = `更新時間：${nowStr}`;
-        }
-      } catch (err) {
-        console.error('Error saving localStorage:', err);
+      function saveAll() {
+        localStorage.setItem(STORAGE_KEYS.events, JSON.stringify(events));
+        localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
+        localStorage.setItem(STORAGE_KEYS.title, scheduleTitle);
+        localStorage.setItem(STORAGE_KEYS.compact, String(compactMode));
       }
-    }
 
-    // =========================================================
-    // SORTING & RENDERING SCHEDULE
-    // =========================================================
-    function sortEventsByTime(list) {
-      return [...list].sort((a, b) => {
-        if (a.allDay && !b.allDay) return -1;
-        if (!a.allDay && b.allDay) return 1;
-        const ta = a.startTime || '99:99';
-        const tb = b.startTime || '99:99';
-        return ta.localeCompare(tb);
+      function formatDateYMD(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseYMD(str) {
+        const [y, m, d] = str.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDays(dateObj, n) {
+        const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+        d.setDate(d.getDate() + n);
+        return d;
+      }
+
+      function formatMD(str) {
+        const d = parseYMD(str);
+        return `${d.getMonth() + 1}/${d.getDate()}`;
+      }
+
+      function getWeekday(str) {
+        return WEEKDAYS[parseYMD(str).getDay()];
+      }
+
+      function isWeekend(str) {
+        const day = parseYMD(str).getDay();
+        return day === 0 || day === 6;
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function openModal(id) {
+        document.getElementById(id).classList.add('open');
+      }
+
+      function closeModal(id) {
+        document.getElementById(id).classList.remove('open');
+      }
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.close));
       });
-    }
 
-    function renderEventCardHTML(ev) {
-      const catMeta = CATEGORY_META[ev.category] || CATEGORY_META['其他'];
-      const timeLabel = formatEventTimeLabel(ev);
+      document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) overlay.classList.remove('open');
+        });
+      });
 
-      const tentativeBadge = ev.status === '待定'
-        ? `<span class="export-badge text-[11px] font-bold px-2 py-0.5 rounded-full bg-amberx-50 text-amberx-700 border border-amber-200 shrink-0">待定</span>`
-        : '';
+      function sortEvents(list) {
+        return [...list].sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          if (a.allDay && !b.allDay) return -1;
+          if (!a.allDay && b.allDay) return 1;
+          return (a.startTime || '').localeCompare(b.startTime || '');
+        });
+      }
 
-      const fixedBadge = ev.isFixed
-        ? `<span class="no-export text-[10px] font-medium px-1.5 py-0.5 rounded bg-slatex-100 text-slatex-400 border border-slatex-200/80 shrink-0">固定</span>`
-        : '';
+      function formatEventTime(ev) {
+        if (ev.allDay) return '全天';
+        if (ev.startTime && ev.endTime) return `${ev.startTime}–${ev.endTime}`;
+        return ev.startTime || '未定時間';
+      }
 
-      const catBadge = `<span class="export-badge text-[11px] font-semibold px-2 py-0.5 rounded-md ${catMeta.badge} shrink-0">${escapeHTML(ev.category || '其他')}</span>`;
+      function updateFooterTimestamp() {
+        const now = new Date();
+        const m = now.getMonth() + 1;
+        const d = now.getDate();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        updatedAtText.textContent = `更新時間：${m}/${d} ${hh}:${mm}`;
+      }
 
-      const locationHTML = ev.location
-        ? `
-          <div class="flex items-start gap-1.5 mt-1.5 text-[14px] font-medium text-slatex-700 leading-snug">
-            <svg class="export-icon w-4 h-4 text-slatex-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-            <span class="break-words">${escapeHTML(ev.location)}</span>
-          </div>
-        `
-        : '';
+      function renderEventHTML(ev) {
+        const hlClass = `hl-${ev.highlight || 'none'}`;
+        const cat = ev.category || 'meeting';
+        const catLabel = CAT_LABELS[cat] || '其他';
+        const timeText = formatEventTime(ev);
 
-      const noteHTML = ev.note
-        ? `
-          <div class="flex items-start gap-1.5 mt-1 text-[13px] text-slatex-500 leading-relaxed">
-            <svg class="export-icon w-4 h-4 text-slatex-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6m-6 8l-4-4V6a2 2 0 012-2h14a2 2 0 012 2v10a2 2 0 01-2 2H9l-2 2z" />
-            </svg>
-            <span class="break-words">${escapeHTML(ev.note)}</span>
-          </div>
-        `
-        : '';
-
-      return `
-        <div onclick="openEditModal('${ev.id}')" class="group cursor-pointer flex gap-3 py-3 first:pt-1.5 last:pb-1 hover:bg-slatex-50 -mx-2 px-2 rounded-xl transition">
-          <!-- Category Left Color Accent Bar -->
-          <div class="w-1.5 rounded-full ${catMeta.bar} shrink-0 self-stretch my-0.5"></div>
-
-          <!-- Content -->
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <div class="flex items-center flex-wrap gap-1.5">
-                <span class="text-[15px] font-bold text-navy-700 tracking-tight tabular-nums">${escapeHTML(timeLabel)}</span>
-                ${catBadge}
-                ${tentativeBadge}
-                ${fixedBadge}
+        return `
+          <div class="event-item ${hlClass}" data-event-id="${ev.id}">
+            <div class="event-bar cat-bar-${cat}"></div>
+            <div class="event-body">
+              <div class="event-top-row">
+                <span class="event-time">${escapeHtml(timeText)}</span>
+                <span class="pill-badge cat-pill-${cat}">${catLabel}</span>
+                ${ev.status === 'pending' ? '<span class="pill-badge status-pending">待定</span>' : ''}
+                ${ev.isFixed ? '<span class="pill-badge fixed-tag no-export">固定</span>' : ''}
               </div>
-              <svg class="no-export w-4 h-4 text-slatex-300 group-hover:text-navy-900 shrink-0 transition" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-              </svg>
+              <div class="event-title">${escapeHtml(ev.title)}</div>
+              ${ev.location ? `
+                <div class="event-detail">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                  <span>${escapeHtml(ev.location)}</span>
+                </div>
+              ` : ''}
+              ${ev.notes ? `
+                <div class="event-detail">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <span>${escapeHtml(ev.notes)}</span>
+                </div>
+              ` : ''}
             </div>
-
-            <div class="text-[17px] font-bold text-navy-900 leading-snug break-words">${escapeHTML(ev.title)}</div>
-            ${locationHTML}
-            ${noteHTML}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderDayCardHTML(dateStr, dayEvents, isToday, showYear = false) {
-      const { md, weekday } = formatDisplayDate(dateStr, showYear);
-      const isEmpty = dayEvents.length === 0;
-      const sorted = sortEventsByTime(dayEvents);
-
-      const todayBadge = isToday
-        ? `<span class="export-badge text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-navy-900 text-white tracking-wide">今天</span>`
-        : '';
-
-      const cardBorder = isToday
-        ? 'border-navy-700/40 ring-1 ring-navy-700/15'
-        : 'border-slatex-200/90';
-
-      const bodyHTML = isEmpty
-        ? `<div class="text-sm text-slatex-400 py-1.5">暫無安排</div>`
-        : `<div class="divide-y divide-slatex-100">${sorted.map(renderEventCardHTML).join('')}</div>`;
-
-      return `
-        <article class="bg-white rounded-2xl border ${cardBorder} px-4 py-3.5 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
-          <div class="flex items-center justify-between pb-2.5 mb-1.5 border-b border-slatex-100">
-            <div class="flex items-center gap-2">
-              <span class="text-[19px] font-bold text-navy-900 tracking-tight tabular-nums">${md}</span>
-              <span class="text-sm font-semibold text-slatex-500">${weekday}</span>
-              ${todayBadge}
-            </div>
-            <button type="button" onclick="openAddModalForDate('${dateStr}')" class="no-export text-xs font-semibold text-navy-700 bg-navy-50 hover:bg-navy-100 px-2.5 py-1.5 rounded-lg transition active:scale-95">
-              + 加入
-            </button>
-          </div>
-          ${bodyHTML}
-        </article>
-      `;
-    }
-
-    function renderSchedule() {
-      const todayStr = toLocalDateStr(new Date());
-      const endDateStr = addDays(startDateStr, 6);
-      const currentYear = parseLocalDate(startDateStr).getFullYear();
-
-      // Update Header
-      document.getElementById('schedule-title-display').textContent = scheduleTitle;
-      const startDisp = formatDisplayDate(startDateStr);
-      const endDisp = formatDisplayDate(endDateStr);
-      document.getElementById('date-range-subtitle').textContent =
-        `${currentYear} 年 ${startDisp.full} — ${endDisp.full}`;
-      document.getElementById('header-badge').textContent = compactMode ? '精簡視圖' : '7日行程';
-
-      // Group all events by date
-      const eventsByDate = {};
-      for (const ev of events) {
-        if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
-        eventsByDate[ev.date].push(ev);
-      }
-
-      // 1. Render 7-Day Window
-      const sevenDayContainer = document.getElementById('seven-day-list');
-      const sevenDayCards = [];
-      let sevenDayEventCount = 0;
-
-      for (let i = 0; i < 7; i++) {
-        const dStr = addDays(startDateStr, i);
-        const dayEvs = eventsByDate[dStr] || [];
-        sevenDayEventCount += dayEvs.length;
-
-        if (compactMode && dayEvs.length === 0) continue;
-        sevenDayCards.push(renderDayCardHTML(dStr, dayEvs, dStr === todayStr, false));
-      }
-
-      if (sevenDayCards.length === 0) {
-        sevenDayContainer.innerHTML = `
-          <div class="bg-white rounded-2xl border border-slatex-200 px-5 py-7 text-center text-sm text-slatex-400">
-            此七天內暫無已安排行程
           </div>
         `;
-      } else {
-        sevenDayContainer.innerHTML = sevenDayCards.join('');
-      }
-      document.getElementById('seven-day-count').textContent = `共 ${sevenDayEventCount} 項行程`;
-
-      // 2. Render Future Scheduled Days (Strictly after the 7-day window, excluding fixed events)
-      const futureDates = Object.keys(eventsByDate)
-        .filter(d => d > endDateStr && eventsByDate[d].some(ev => !ev.isFixed))
-        .sort();
-
-      const futureSection = document.getElementById('future-section');
-      const futureContainer = document.getElementById('future-day-list');
-
-      if (futureDates.length > 0) {
-        futureSection.classList.remove('hidden');
-        let futureEventCount = 0;
-        futureContainer.innerHTML = futureDates.map(dStr => {
-          const dayEvs = eventsByDate[dStr].filter(ev => !ev.isFixed);
-          futureEventCount += dayEvs.length;
-          const evYear = parseLocalDate(dStr).getFullYear();
-          return renderDayCardHTML(dStr, dayEvs, dStr === todayStr, evYear !== currentYear);
-        }).join('');
-        document.getElementById('future-day-count').textContent = `${futureDates.length} 天 · ${futureEventCount} 項`;
-      } else {
-        futureSection.classList.add('hidden');
-        futureContainer.innerHTML = '';
-      }
-    }
-
-    // =========================================================
-    // MODAL 1: ADD / EDIT EVENT + RECURRING BATCH-ADD LOGIC
-    // =========================================================
-    const eventModal = document.getElementById('event-modal');
-    const eventForm = document.getElementById('event-form');
-    const btnDeleteEvent = document.getElementById('btn-delete-event');
-    const btnSubmitEvent = document.getElementById('btn-submit-event');
-    const allDayCheckbox = document.getElementById('event-all-day');
-    const timeFieldsRow = document.getElementById('time-fields-row');
-
-    // Recurring UI Elements
-    const eventDateInput = document.getElementById('event-date');
-    const isFixedCheckbox = document.getElementById('event-is-fixed');
-    const repeatSection = document.getElementById('repeat-section');
-    const repeatInput = document.getElementById('event-repeat');
-    const repeatSubpanel = document.getElementById('repeat-subpanel');
-    const repeatEndDateInput = document.getElementById('repeat-end-date');
-    const repeatSummaryBadge = document.getElementById('repeat-summary-badge');
-
-    function updateTimeFieldsVisibility() {
-      timeFieldsRow.classList.toggle('hidden', allDayCheckbox.checked);
-    }
-    allDayCheckbox.addEventListener('change', updateTimeFieldsVisibility);
-
-    function setCategoryPill(catVal) {
-      document.getElementById('event-category').value = catVal;
-      document.querySelectorAll('.cat-pill').forEach(btn => {
-        const active = btn.dataset.cat === catVal;
-        btn.className = active
-          ? 'cat-pill px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 bg-navy-900 text-white border-navy-900 transition'
-          : 'cat-pill px-3 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 bg-slatex-50 text-slatex-700 border-slatex-200 hover:bg-slatex-100 transition';
-      });
-    }
-
-    function setStatusPill(statusVal) {
-      document.getElementById('event-status').value = statusVal;
-      document.querySelectorAll('.status-pill').forEach(btn => {
-        const active = btn.dataset.status === statusVal;
-        if (active && statusVal === '待定') {
-          btn.className = 'status-pill py-2.5 rounded-xl text-xs font-bold border bg-amberx-50 text-amberx-700 border-amber-300 transition';
-        } else if (active) {
-          btn.className = 'status-pill py-2.5 rounded-xl text-xs font-bold border bg-navy-900 text-white border-navy-900 transition';
-        } else {
-          btn.className = 'status-pill py-2.5 rounded-xl text-xs font-semibold border bg-slatex-50 text-slatex-600 border-slatex-200 hover:bg-slatex-100 transition';
-        }
-      });
-    }
-
-    function setRepeatPill(repeatVal) {
-      repeatInput.value = repeatVal;
-      document.querySelectorAll('.repeat-pill').forEach(btn => {
-        const active = btn.dataset.repeat === repeatVal;
-        btn.className = active
-          ? 'repeat-pill py-2 px-2 rounded-xl text-xs font-semibold border bg-navy-900 text-white border-navy-900 transition'
-          : 'repeat-pill py-2 px-2 rounded-xl text-xs font-semibold border bg-slatex-50 text-slatex-700 border-slatex-200 hover:bg-slatex-100 transition';
-      });
-
-      if (repeatVal === 'none') {
-        repeatSubpanel.classList.add('hidden');
-        isFixedCheckbox.checked = false;
-        btnSubmitEvent.textContent = '儲存行程';
-      } else {
-        repeatSubpanel.classList.remove('hidden');
-        // Automatically mark recurring events as fixed so they don't clutter future dates beyond 7 days
-        isFixedCheckbox.checked = true;
-        // Ensure default end date is start date + 14 days if empty or invalid
-        const sDate = eventDateInput.value || startDateStr;
-        if (!repeatEndDateInput.value || repeatEndDateInput.value < sDate) {
-          repeatEndDateInput.value = addDays(sDate, 14);
-        }
-        updateRepeatSummary();
-      }
-    }
-
-    function updateRepeatSummary() {
-      const repeatVal = repeatInput.value;
-      if (repeatVal === 'none') return;
-
-      const sDate = eventDateInput.value;
-      const eDate = repeatEndDateInput.value;
-      const matchedDates = generateRecurringDates(sDate, eDate, repeatVal);
-      const count = matchedDates.length;
-      const label = REPEAT_LABELS[repeatVal] || '';
-
-      if (count === 0) {
-        repeatSummaryBadge.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-amberx-50 text-amberx-700 border border-amber-200 flex items-center gap-1.5';
-        repeatSummaryBadge.textContent = '所選範圍內沒有符合的日期，請調整結束日期';
-        btnSubmitEvent.textContent = '儲存行程';
-      } else {
-        const capNote = count >= MAX_RECURRING_COUNT ? `（上限 ${MAX_RECURRING_COUNT} 筆）` : '';
-        repeatSummaryBadge.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-navy-100 text-navy-900 flex items-center gap-1.5';
-        repeatSummaryBadge.textContent = `將一次建立 ${count} 筆行程（${label}）${capNote}`;
-        btnSubmitEvent.textContent = `批次新增 ${count} 筆行程`;
-      }
-    }
-
-    document.querySelectorAll('.cat-pill').forEach(btn => {
-      btn.addEventListener('click', () => setCategoryPill(btn.dataset.cat));
-    });
-
-    document.querySelectorAll('.status-pill').forEach(btn => {
-      btn.addEventListener('click', () => setStatusPill(btn.dataset.status));
-    });
-
-    document.querySelectorAll('.repeat-pill').forEach(btn => {
-      btn.addEventListener('click', () => setRepeatPill(btn.dataset.repeat));
-    });
-
-    // Quick Duration Chips (+2週, +1個月, +2個月)
-    document.querySelectorAll('.duration-chip').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const sDate = eventDateInput.value || toLocalDateStr(new Date());
-        const dur = btn.dataset.duration;
-        if (dur === '2w') repeatEndDateInput.value = addDays(sDate, 14);
-        else if (dur === '1m') repeatEndDateInput.value = addMonths(sDate, 1);
-        else if (dur === '2m') repeatEndDateInput.value = addMonths(sDate, 2);
-        updateRepeatSummary();
-      });
-    });
-
-    eventDateInput.addEventListener('change', () => {
-      if (repeatInput.value !== 'none') {
-        if (!repeatEndDateInput.value || repeatEndDateInput.value < eventDateInput.value) {
-          repeatEndDateInput.value = addDays(eventDateInput.value, 14);
-        }
-        updateRepeatSummary();
-      }
-    });
-
-    repeatEndDateInput.addEventListener('change', updateRepeatSummary);
-
-    function openAddModalForDate(dateStr) {
-      const targetDate = dateStr || startDateStr;
-      deleteConfirmPending = false;
-      btnDeleteEvent.classList.add('hidden');
-      repeatSection.classList.remove('hidden');
-
-      document.getElementById('modal-heading').textContent = '新增行程';
-      document.getElementById('event-id').value = '';
-      eventDateInput.value = targetDate;
-      allDayCheckbox.checked = false;
-      updateTimeFieldsVisibility();
-      document.getElementById('event-start-time').value = '09:00';
-      document.getElementById('event-end-time').value = '';
-      document.getElementById('event-title').value = '';
-      document.getElementById('event-location').value = '';
-      document.getElementById('event-note').value = '';
-      setCategoryPill('會議');
-      setStatusPill('已確認');
-      isFixedCheckbox.checked = false;
-
-      // Reset repeat defaults
-      repeatEndDateInput.value = addDays(targetDate, 14);
-      setRepeatPill('none');
-
-      eventModal.classList.remove('hidden');
-      setTimeout(() => document.getElementById('event-title').focus(), 200);
-    }
-
-    function openEditModal(id) {
-      const ev = events.find(item => item.id === id);
-      if (!ev) return;
-
-      deleteConfirmPending = false;
-      btnDeleteEvent.textContent = '刪除行程';
-      btnDeleteEvent.className = 'px-4 py-3 rounded-xl text-sm font-semibold text-mrose-700 bg-mrose-50 border border-mrose-100 hover:bg-mrose-100 transition';
-      btnDeleteEvent.classList.remove('hidden');
-
-      // Hide repeat section when editing an existing single event
-      repeatSection.classList.add('hidden');
-      btnSubmitEvent.textContent = '儲存修改';
-
-      document.getElementById('modal-heading').textContent = '編輯行程';
-      document.getElementById('event-id').value = ev.id;
-      eventDateInput.value = ev.date;
-      allDayCheckbox.checked = Boolean(ev.allDay);
-      updateTimeFieldsVisibility();
-      document.getElementById('event-start-time').value = ev.startTime || '';
-      document.getElementById('event-end-time').value = ev.endTime || '';
-      document.getElementById('event-title').value = ev.title || '';
-      document.getElementById('event-location').value = ev.location || '';
-      document.getElementById('event-note').value = ev.note || '';
-      setCategoryPill(ev.category || '會議');
-      setStatusPill(ev.status || '已確認');
-      isFixedCheckbox.checked = Boolean(ev.isFixed);
-
-      eventModal.classList.remove('hidden');
-    }
-
-    function closeEventModal() {
-      eventModal.classList.add('hidden');
-      deleteConfirmPending = false;
-    }
-
-    eventForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const id = document.getElementById('event-id').value;
-      const date = eventDateInput.value;
-      const allDay = allDayCheckbox.checked;
-      const startTime = allDay ? '' : document.getElementById('event-start-time').value;
-      const endTime = allDay ? '' : document.getElementById('event-end-time').value;
-      const title = document.getElementById('event-title').value.trim();
-      const location = document.getElementById('event-location').value.trim();
-      const note = document.getElementById('event-note').value.trim();
-      const category = document.getElementById('event-category').value;
-      const status = document.getElementById('event-status').value;
-      const isFixed = isFixedCheckbox.checked;
-
-      if (!date || !title) return;
-
-      if (id) {
-        // Edit single existing event
-        const idx = events.findIndex(item => item.id === id);
-        if (idx !== -1) {
-          events[idx] = { id, date, allDay, startTime, endTime, title, location, note, category, status, isFixed };
-        }
-        showToast('行程已更新');
-      } else {
-        // Add new event(s) - single or recurring batch
-        const repeatVal = repeatInput.value;
-        const endDateVal = repeatEndDateInput.value;
-        const targetDates = generateRecurringDates(date, endDateVal, repeatVal);
-
-        if (targetDates.length === 0) {
-          showToast('請檢查結束日期，目前範圍內無符合日期');
-          return;
-        }
-
-        const baseTs = Date.now();
-        targetDates.forEach((dStr, i) => {
-          events.push({
-            id: `ev-${baseTs}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-            date: dStr,
-            allDay,
-            startTime,
-            endTime,
-            title,
-            location,
-            note,
-            category,
-            status,
-            isFixed
-          });
-        });
-
-        if (targetDates.length > 1) {
-          showToast(`已批次新增 ${targetDates.length} 筆行程`);
-        } else {
-          showToast('已新增行程');
-        }
       }
 
-      saveData(true);
-      renderSchedule();
-      closeEventModal();
-    });
-
-    // Two-step Safe Delete
-    btnDeleteEvent.addEventListener('click', () => {
-      const id = document.getElementById('event-id').value;
-      if (!id) return;
-
-      if (!deleteConfirmPending) {
-        deleteConfirmPending = true;
-        btnDeleteEvent.textContent = '再次點擊確認刪除';
-        btnDeleteEvent.className = 'px-4 py-3 rounded-xl text-sm font-semibold text-white bg-mrose-700 hover:bg-mrose-600 transition';
-        return;
-      }
-
-      events = events.filter(item => item.id !== id);
-      saveData(true);
-      renderSchedule();
-      closeEventModal();
-      showToast('已刪除行程');
-    });
-
-    document.getElementById('btn-open-add').addEventListener('click', () => openAddModalForDate(toLocalDateStr(new Date())));
-    document.getElementById('btn-close-modal').addEventListener('click', closeEventModal);
-    document.getElementById('event-modal-backdrop').addEventListener('click', closeEventModal);
-
-    // =========================================================
-    // MODAL 2: EDIT TITLE
-    // =========================================================
-    const titleModal = document.getElementById('title-modal');
-    const titleInput = document.getElementById('title-input');
-
-    document.getElementById('title-edit-trigger').addEventListener('click', () => {
-      titleInput.value = scheduleTitle;
-      titleModal.classList.remove('hidden');
-      setTimeout(() => titleInput.focus(), 100);
-    });
-
-    function closeTitleModal() {
-      titleModal.classList.add('hidden');
-    }
-
-    document.getElementById('btn-cancel-title').addEventListener('click', closeTitleModal);
-    document.getElementById('title-modal-backdrop').addEventListener('click', closeTitleModal);
-    document.getElementById('btn-save-title').addEventListener('click', () => {
-      const val = titleInput.value.trim();
-      if (val) {
-        scheduleTitle = val;
-        saveData(true);
-        renderSchedule();
-        showToast('標題已更新');
-      }
-      closeTitleModal();
-    });
-
-    // =========================================================
-    // MODAL 3: MANAGEMENT (BACKUP, RESTORE, CLEAR EXPIRED)
-    // =========================================================
-    const toolsModal = document.getElementById('tools-modal');
-    const backupOutput = document.getElementById('backup-output');
-    const restoreInput = document.getElementById('restore-input');
-    const btnClearPast = document.getElementById('btn-clear-past');
-    const btnClearFixed = document.getElementById('btn-clear-fixed');
-    const btnRestoreBackup = document.getElementById('btn-restore-backup');
-
-    function openToolsModal() {
-      clearPastConfirmPending = false;
-      clearFixedConfirmPending = false;
-      restoreConfirmPending = false;
-      btnClearPast.textContent = '清除過期';
-      btnClearPast.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slatex-200 hover:bg-slatex-300 text-navy-900 transition';
-      btnClearFixed.textContent = '清除固定';
-      btnClearFixed.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-mrose-50 hover:bg-mrose-100 text-mrose-700 border border-mrose-100 transition';
-      btnRestoreBackup.textContent = '匯入並還原資料';
-
-      const backupObj = {
-        version: 2,
-        title: scheduleTitle,
-        compactMode,
-        exportedAt: formatShortTimestamp(new Date()),
-        events
-      };
-      backupOutput.value = JSON.stringify(backupObj);
-      restoreInput.value = '';
-      toolsModal.classList.remove('hidden');
-    }
-
-    function closeToolsModal() {
-      toolsModal.classList.add('hidden');
-    }
-
-    document.getElementById('btn-open-tools').addEventListener('click', openToolsModal);
-    document.getElementById('btn-close-tools').addEventListener('click', closeToolsModal);
-    document.getElementById('tools-modal-backdrop').addEventListener('click', closeToolsModal);
-
-    document.getElementById('btn-copy-backup').addEventListener('click', () => {
-      const ok = copyTextToClipboard(backupOutput.value);
-      showToast(ok ? '已複製備份碼' : '複製失敗，請手動選取複製');
-    });
-
-    btnRestoreBackup.addEventListener('click', () => {
-      const raw = restoreInput.value.trim();
-      if (!raw) {
-        showToast('請先貼上備份碼');
-        return;
-      }
-
-      try {
-        const parsed = JSON.parse(raw);
-        const importedEvents = Array.isArray(parsed) ? parsed : parsed.events;
-        if (!Array.isArray(importedEvents)) {
-          showToast('備份碼格式不正確');
-          return;
-        }
-
-        if (!restoreConfirmPending) {
-          restoreConfirmPending = true;
-          btnRestoreBackup.textContent = `確認覆蓋並還原 ${importedEvents.length} 筆行程？`;
-          return;
-        }
-
-        events = importedEvents;
-        if (parsed.title && typeof parsed.title === 'string') {
-          scheduleTitle = parsed.title;
-        }
-        if (typeof parsed.compactMode === 'boolean') {
-          compactMode = parsed.compactMode;
-          document.getElementById('toggle-compact').checked = compactMode;
-        }
-
-        saveData(true);
-        renderSchedule();
-        closeToolsModal();
-        showToast(`已成功還原 ${events.length} 筆行程`);
-      } catch (err) {
-        showToast('無法解析 JSON 備份碼');
-      }
-    });
-
-    btnClearPast.addEventListener('click', () => {
-      const todayStr = toLocalDateStr(new Date());
-      const pastCount = events.filter(ev => ev.date < todayStr).length;
-
-      if (pastCount === 0) {
-        showToast('目前沒有過期行程');
-        return;
-      }
-
-      if (!clearPastConfirmPending) {
-        clearPastConfirmPending = true;
-        btnClearPast.textContent = `確定清除 ${pastCount} 筆？`;
-        btnClearPast.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-mrose-700 text-white transition';
-        return;
-      }
-
-      events = events.filter(ev => ev.date >= todayStr);
-      saveData(true);
-      renderSchedule();
-      closeToolsModal();
-      showToast(`已清除 ${pastCount} 筆過期行程`);
-    });
-
-    btnClearFixed.addEventListener('click', () => {
-      const fixedCount = events.filter(ev => ev.isFixed).length;
-
-      if (fixedCount === 0) {
-        showToast('目前沒有固定行程');
-        return;
-      }
-
-      if (!clearFixedConfirmPending) {
-        clearFixedConfirmPending = true;
-        btnClearFixed.textContent = `確定刪除 ${fixedCount} 筆？`;
-        btnClearFixed.className = 'shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold bg-mrose-700 text-white transition';
-        return;
-      }
-
-      events = events.filter(ev => !ev.isFixed);
-      saveData(true);
-      renderSchedule();
-      closeToolsModal();
-      showToast(`已清除 ${fixedCount} 筆固定行程`);
-    });
-
-    const startDateInput = document.getElementById('start-date-input');
-    startDateInput.value = startDateStr;
-    startDateInput.addEventListener('change', (e) => {
-      if (e.target.value) {
-        startDateStr = e.target.value;
-        renderSchedule();
-      }
-    });
-
-    document.getElementById('btn-reset-today').addEventListener('click', () => {
-      startDateStr = toLocalDateStr(new Date());
-      startDateInput.value = startDateStr;
-      renderSchedule();
-      showToast('已切換至今天');
-    });
-
-    document.getElementById('toggle-compact').addEventListener('change', (e) => {
-      compactMode = e.target.checked;
-      saveData(false);
-      renderSchedule();
-      showToast(compactMode ? '已切換至精簡模式' : '已顯示完整七天');
-    });
-
-    // =========================================================
-    // COPY PLAIN-TEXT SCHEDULE (Excludes fixed events after 7 days)
-    // =========================================================
-    document.getElementById('btn-copy-text').addEventListener('click', () => {
-      const endDateStr = addDays(startDateStr, 6);
-      const currentYear = parseLocalDate(startDateStr).getFullYear();
-      const startDisp = formatDisplayDate(startDateStr);
-      const endDisp = formatDisplayDate(endDateStr);
-
-      const eventsByDate = {};
-      for (const ev of events) {
-        if (!eventsByDate[ev.date]) eventsByDate[ev.date] = [];
-        eventsByDate[ev.date].push(ev);
-      }
-
-      const lines = [];
-      lines.push(`【${scheduleTitle}】`);
-      lines.push(`${currentYear} 年 ${startDisp.full} — ${endDisp.full}`);
-      lines.push('');
-      lines.push('■ 未來七天行程');
-
-      let sevenDayAdded = 0;
-      for (let i = 0; i < 7; i++) {
-        const dStr = addDays(startDateStr, i);
-        const dayEvs = sortEventsByTime(eventsByDate[dStr] || []);
-        if (compactMode && dayEvs.length === 0) continue;
-
-        const disp = formatDisplayDate(dStr);
-        lines.push(`${disp.full}`);
-        if (dayEvs.length === 0) {
-          lines.push('  • 暫無安排');
-        } else {
-          dayEvs.forEach(ev => {
-            const timeStr = formatEventTimeLabel(ev);
-            const statusStr = ev.status === '待定' ? ' [待定]' : '';
-            const locStr = ev.location ? `｜地點：${ev.location}` : '';
-            const noteStr = ev.note ? `（${ev.note}）` : '';
-            lines.push(`  • ${timeStr} ${ev.title}${statusStr}${locStr}${noteStr}`);
-          });
-        }
-        sevenDayAdded++;
-      }
-
-      if (sevenDayAdded === 0) {
-        lines.push('  • 此七天內暫無已安排行程');
-      }
-
-      const futureDates = Object.keys(eventsByDate)
-        .filter(d => d > endDateStr && eventsByDate[d].some(ev => !ev.isFixed))
-        .sort();
-
-      if (futureDates.length > 0) {
-        lines.push('');
-        lines.push('■ 未來已安排行程');
-        futureDates.forEach(dStr => {
-          const dayEvs = sortEventsByTime(eventsByDate[dStr].filter(ev => !ev.isFixed));
-          const evYear = parseLocalDate(dStr).getFullYear();
-          const disp = formatDisplayDate(dStr, evYear !== currentYear);
-          lines.push(`${disp.md} ${disp.weekday}`);
-          dayEvs.forEach(ev => {
-            const timeStr = formatEventTimeLabel(ev);
-            const statusStr = ev.status === '待定' ? ' [待定]' : '';
-            const locStr = ev.location ? `｜地點：${ev.location}` : '';
-            const noteStr = ev.note ? `（${ev.note}）` : '';
-            lines.push(`  • ${timeStr} ${ev.title}${statusStr}${locStr}${noteStr}`);
-          });
-        });
-      }
-
-      lines.push('');
-      lines.push(document.getElementById('last-updated-text').textContent);
-
-      const ok = copyTextToClipboard(lines.join('\n'));
-      showToast(ok ? '已複製文字版行程' : '複製失敗，請重試');
-    });
-
-    // =========================================================
-    // HIGH-RES PNG IMAGE EXPORT (scale: 3) + NATIVE SHARE SHEET
-    // =========================================================
-    const btnExport = document.getElementById('btn-export');
-    const previewModal = document.getElementById('preview-modal');
-    const previewModalSubtitle = document.getElementById('preview-modal-subtitle');
-    const previewShareBar = document.getElementById('preview-share-bar');
-    const btnNativeShare = document.getElementById('btn-native-share');
-    const exportedImg = document.getElementById('exported-img');
-    const manualDownloadBtn = document.getElementById('btn-manual-download');
-
-    // Cache the generated File so synchronous tap on "開啟分享頁" always succeeds on iOS Safari
-    let cachedShareFile = null;
-
-    function canvasToPngBlob(canvas) {
-      return new Promise((resolve, reject) => {
-        try {
-          canvas.toBlob((blob) => {
-            if (blob) resolve(blob);
-            else reject(new Error('Canvas toBlob returned null'));
-          }, 'image/png', 1.0);
-        } catch (err) {
-          reject(err);
-        }
-      });
-    }
-
-    function openPreviewModalWithFile(dataUrl, fileName, supportsNativeShare) {
-      exportedImg.src = dataUrl;
-      manualDownloadBtn.href = dataUrl;
-      manualDownloadBtn.download = fileName;
-
-      if (supportsNativeShare && cachedShareFile) {
-        previewShareBar.classList.remove('hidden');
-        previewModalSubtitle.textContent = '點擊下方「開啟分享頁」或長按圖片儲存';
-      } else {
-        previewShareBar.classList.add('hidden');
-        previewModalSubtitle.textContent = '請點擊底部「儲存檔案」或長按圖片儲存到照片';
-      }
-
-      previewModal.classList.remove('hidden');
-    }
-
-    btnExport.addEventListener('click', async () => {
-      const target = document.getElementById('export-area');
-      const originalHTML = btnExport.innerHTML;
-      btnExport.disabled = true;
-      btnExport.innerHTML = `<span class="animate-pulse">生成中...</span>`;
-
-      try {
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
-
-        const canvas = await html2canvas(target, {
-          scale: 3,
-          useCORS: true,
-          scrollX: 0,
-          scrollY: 0,
-          backgroundColor: '#F1F5F9',
-          logging: false,
-          windowWidth: 460,
-          onclone: (clonedDoc) => {
-            const clonedTarget = clonedDoc.getElementById('export-area');
-            if (clonedTarget) {
-              clonedTarget.classList.add('is-exporting');
+      function renderDayCardHTML(dateStr, dayEvents, todayStr) {
+        const isToday = dateStr === todayStr;
+        const wkClass = isWeekend(dateStr) ? 'weekend' : '';
+        return `
+          <div class="day-card ${isToday ? 'is-today' : ''}">
+            <div class="day-header">
+              <div class="day-date-group">
+                <span class="day-date-num">${formatMD(dateStr)}</span>
+                <span class="day-weekday ${wkClass}">${getWeekday(dateStr)}</span>
+                ${isToday ? '<span class="badge-today">今天</span>' : ''}
+              </div>
+              <button type="button" class="day-add-btn no-export" data-add-date="${dateStr}">＋ 加入</button>
+            </div>
+            ${dayEvents.length > 0
+              ? `<div class="event-list">${dayEvents.map(renderEventHTML).join('')}</div>`
+              : `<div class="empty-day-text">暫無安排</div>`
             }
+          </div>
+        `;
+      }
+
+      function render() {
+        scheduleTitleText.textContent = scheduleTitle;
+        startDateInput.value = startDateStr;
+        compactModeToggle.checked = compactMode;
+
+        const todayStr = formatDateYMD(new Date());
+        const startObj = parseYMD(startDateStr);
+        const endObj = addDays(startObj, 6);
+        const endDateStr = formatDateYMD(endObj);
+
+        dateRangeSubtitle.textContent = `${startObj.getFullYear()} 年 ${formatMD(startDateStr)} ${getWeekday(startDateStr)} — ${formatMD(endDateStr)} ${getWeekday(endDateStr)}`;
+
+        const sorted = sortEvents(events);
+
+        // 7-day window
+        let sevenDayTotal = 0;
+        let sevenHtml = '';
+        for (let i = 0; i < 7; i++) {
+          const dStr = formatDateYMD(addDays(startObj, i));
+          const dayEvs = sorted.filter(e => e.date === dStr);
+          sevenDayTotal += dayEvs.length;
+          if (compactMode && dayEvs.length === 0) continue;
+          sevenHtml += renderDayCardHTML(dStr, dayEvs, todayStr);
+        }
+
+        if (!sevenHtml) {
+          sevenHtml = `<div class="day-card"><div class="empty-day-text">此七天內暫無行程安排</div></div>`;
+        }
+        sevenDayCount.textContent = `共 ${sevenDayTotal} 項行程`;
+        sevenDayList.innerHTML = sevenHtml;
+
+        // Future window (> endDateStr, excluding fixed events)
+        const futureEvs = sorted.filter(e => e.date > endDateStr && !e.isFixed);
+        if (futureEvs.length > 0) {
+          const futureDates = [...new Set(futureEvs.map(e => e.date))];
+          futureSection.style.display = 'block';
+          futureCount.textContent = `${futureDates.length} 天 · ${futureEvs.length} 項`;
+          futureList.innerHTML = futureDates
+            .map(dStr => renderDayCardHTML(dStr, futureEvs.filter(e => e.date === dStr), todayStr))
+            .join('');
+        } else {
+          futureSection.style.display = 'none';
+          futureList.innerHTML = '';
+        }
+
+        // Reminders (Always visible, shows 暫無提醒事項 when empty)
+        if (reminders.length === 0) {
+          reminderListContainer.innerHTML = `<div class="empty-day-text">暫無提醒事項</div>`;
+        } else {
+          reminderListContainer.innerHTML = `
+            <div class="reminder-list">
+              ${reminders.map(r => `
+                <div class="reminder-item ${r.important ? 'is-important' : ''}" data-rem-id="${r.id}">
+                  <span class="reminder-dot"></span>
+                  <div class="reminder-content">
+                    <div class="reminder-text-row">
+                      ${r.important ? '<span class="pill-badge badge-important">重要</span>' : ''}
+                      <span class="reminder-text">${escapeHtml(r.text)}</span>
+                    </div>
+                    ${r.note ? `<div class="reminder-note">${escapeHtml(r.note)}</div>` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `;
+        }
+
+        updateFooterTimestamp();
+        bindDynamicEvents();
+      }
+
+      function bindDynamicEvents() {
+        document.querySelectorAll('[data-add-date]').forEach(btn => {
+          btn.addEventListener('click', () => openEventModal(null, btn.dataset.addDate));
+        });
+        document.querySelectorAll('[data-event-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            const ev = events.find(e => e.id === el.dataset.eventId);
+            if (ev) openEventModal(ev);
+          });
+        });
+        document.querySelectorAll('[data-rem-id]').forEach(el => {
+          el.addEventListener('click', () => {
+            const rem = reminders.find(r => r.id === el.dataset.remId);
+            if (rem) openReminderModal(rem);
+          });
+        });
+      }
+
+      // Controls
+      startDateInput.addEventListener('change', (e) => {
+        if (e.target.value) {
+          startDateStr = e.target.value;
+          render();
+        }
+      });
+
+      document.getElementById('btnToday').addEventListener('click', () => {
+        startDateStr = formatDateYMD(new Date());
+        render();
+      });
+
+      compactModeToggle.addEventListener('change', (e) => {
+        compactMode = e.target.checked;
+        saveAll();
+        render();
+      });
+
+      // Title Editing
+      document.getElementById('titleEditTrigger').addEventListener('click', () => {
+        document.getElementById('titleInput').value = scheduleTitle;
+        openModal('titleModal');
+      });
+
+      document.getElementById('titleForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = document.getElementById('titleInput').value.trim();
+        if (val) {
+          scheduleTitle = val;
+          saveAll();
+          render();
+          closeModal('titleModal');
+          showToast('已更新標題');
+        }
+      });
+
+      // Event Modal Logic
+      const evId = document.getElementById('evId');
+      const evDate = document.getElementById('evDate');
+      const evAllDay = document.getElementById('evAllDay');
+      const timeInputsWrap = document.getElementById('timeInputsWrap');
+      const evStartTime = document.getElementById('evStartTime');
+      const evEndTime = document.getElementById('evEndTime');
+      const evTitle = document.getElementById('evTitle');
+      const evLocation = document.getElementById('evLocation');
+      const evNotes = document.getElementById('evNotes');
+      const evIsFixed = document.getElementById('evIsFixed');
+      const repeatSection = document.getElementById('repeatSection');
+      const repeatEndWrap = document.getElementById('repeatEndWrap');
+      const evRepeatUntil = document.getElementById('evRepeatUntil');
+      const repeatPreviewText = document.getElementById('repeatPreviewText');
+      const btnDeleteEvent = document.getElementById('btnDeleteEvent');
+
+      function setCategoryUI(cat) {
+        selectedCategory = cat;
+        document.querySelectorAll('#categoryGroup .pill-option').forEach(b => {
+          b.classList.toggle('active', b.dataset.cat === cat);
+        });
+      }
+
+      function setStatusUI(status) {
+        selectedStatus = status;
+        document.querySelectorAll('.seg-btn').forEach(b => {
+          const isAct = b.dataset.status === status;
+          b.classList.toggle('active', isAct);
+          b.classList.toggle('pending-active', isAct && status === 'pending');
+        });
+      }
+
+      function setHighlightUI(hl) {
+        selectedHighlight = hl;
+        document.querySelectorAll('#highlightGroup .color-swatch-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.hl === hl);
+        });
+      }
+
+      function setRepeatFreqUI(freq) {
+        selectedRepeatFreq = freq;
+        document.querySelectorAll('#repeatFreqGroup .pill-option').forEach(b => {
+          b.classList.toggle('active', b.dataset.freq === freq);
+        });
+        if (freq === 'none') {
+          repeatEndWrap.style.display = 'none';
+        } else {
+          repeatEndWrap.style.display = 'block';
+          evIsFixed.checked = true;
+          if (!evRepeatUntil.value && evDate.value) {
+            evRepeatUntil.value = formatDateYMD(addDays(parseYMD(evDate.value), 30));
+          }
+          updateRepeatPreview();
+        }
+      }
+
+      function getRepeatDates(startStr, untilStr, freq) {
+        if (!startStr) return [];
+        if (freq === 'none') return [startStr];
+        const start = parseYMD(startStr);
+        const end = untilStr ? parseYMD(untilStr) : start;
+        if (end < start) return [startStr];
+
+        const dates = [];
+        const startDayOfWeek = start.getDay();
+        let cur = new Date(start);
+        let guard = 0;
+        while (cur <= end && guard < 366) {
+          const dow = cur.getDay();
+          if (freq === 'daily') dates.push(formatDateYMD(cur));
+          else if (freq === 'weekdays' && dow >= 1 && dow <= 5) dates.push(formatDateYMD(cur));
+          else if (freq === 'weekly' && dow === startDayOfWeek) dates.push(formatDateYMD(cur));
+          cur = addDays(cur, 1);
+          guard++;
+        }
+        return dates;
+      }
+
+      function updateRepeatPreview() {
+        if (selectedRepeatFreq === 'none') return;
+        const dates = getRepeatDates(evDate.value, evRepeatUntil.value, selectedRepeatFreq);
+        const labels = { weekdays: '週一至週五', daily: '每天', weekly: '每週同日' };
+        repeatPreviewText.textContent = `將一次建立 ${dates.length} 筆行程（${labels[selectedRepeatFreq]}）`;
+      }
+
+      function openEventModal(ev = null, defaultDate = null) {
+        resetDeleteBtn(btnDeleteEvent, '刪除此行程');
+        if (ev) {
+          document.getElementById('eventModalTitle').textContent = '編輯行程';
+          evId.value = ev.id;
+          evDate.value = ev.date;
+          evAllDay.checked = !!ev.allDay;
+          timeInputsWrap.style.display = ev.allDay ? 'none' : 'grid';
+          evStartTime.value = ev.startTime || '10:00';
+          evEndTime.value = ev.endTime || '';
+          evTitle.value = ev.title || '';
+          evLocation.value = ev.location || '';
+          evNotes.value = ev.notes || '';
+          evIsFixed.checked = !!ev.isFixed;
+          setCategoryUI(ev.category || 'meeting');
+          setStatusUI(ev.status || 'confirmed');
+          setHighlightUI(ev.highlight || 'none');
+          repeatSection.style.display = 'none';
+          setRepeatFreqUI('none');
+          btnDeleteEvent.style.display = 'block';
+        } else {
+          document.getElementById('eventModalTitle').textContent = '新增行程';
+          evId.value = '';
+          evDate.value = defaultDate || startDateStr;
+          evAllDay.checked = false;
+          timeInputsWrap.style.display = 'grid';
+          evStartTime.value = '10:00';
+          evEndTime.value = '';
+          evTitle.value = '';
+          evLocation.value = '';
+          evNotes.value = '';
+          evIsFixed.checked = false;
+          setCategoryUI('meeting');
+          setStatusUI('confirmed');
+          setHighlightUI('none');
+          repeatSection.style.display = 'block';
+          evRepeatUntil.value = formatDateYMD(addDays(parseYMD(evDate.value), 30));
+          setRepeatFreqUI('none');
+          btnDeleteEvent.style.display = 'none';
+        }
+        openModal('eventModal');
+      }
+
+      document.getElementById('fabAddEvent').addEventListener('click', () => openEventModal());
+
+      evAllDay.addEventListener('change', () => {
+        timeInputsWrap.style.display = evAllDay.checked ? 'none' : 'grid';
+      });
+
+      document.querySelectorAll('#categoryGroup .pill-option').forEach(btn => {
+        btn.addEventListener('click', () => setCategoryUI(btn.dataset.cat));
+      });
+
+      document.querySelectorAll('.seg-btn').forEach(btn => {
+        btn.addEventListener('click', () => setStatusUI(btn.dataset.status));
+      });
+
+      document.querySelectorAll('#highlightGroup .color-swatch-btn').forEach(btn => {
+        btn.addEventListener('click', () => setHighlightUI(btn.dataset.hl));
+      });
+
+      document.querySelectorAll('#repeatFreqGroup .pill-option').forEach(btn => {
+        btn.addEventListener('click', () => setRepeatFreqUI(btn.dataset.freq));
+      });
+
+      document.querySelectorAll('.quick-range-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const days = Number(btn.dataset.days);
+          if (evDate.value) {
+            evRepeatUntil.value = formatDateYMD(addDays(parseYMD(evDate.value), days));
+            updateRepeatPreview();
           }
         });
+      });
 
-        const dateCompact = startDateStr.replace(/-/g, '');
-        const fileName = `schedule_${dateCompact}.png`;
-        const dataUrl = canvas.toDataURL('image/png', 1.0);
-        const blob = await canvasToPngBlob(canvas);
-        const file = new File([blob], fileName, { type: 'image/png' });
-        cachedShareFile = file;
+      evDate.addEventListener('change', updateRepeatPreview);
+      evRepeatUntil.addEventListener('change', updateRepeatPreview);
 
-        const canNativeShare = Boolean(
-          navigator.share &&
-          navigator.canShare &&
-          navigator.canShare({ files: [file] })
-        );
+      document.getElementById('eventForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = evTitle.value.trim();
+        if (!title || !evDate.value) return;
 
-        if (canNativeShare) {
+        const basePayload = {
+          allDay: evAllDay.checked,
+          startTime: evAllDay.checked ? '' : evStartTime.value,
+          endTime: evAllDay.checked ? '' : evEndTime.value,
+          title,
+          location: evLocation.value.trim(),
+          notes: evNotes.value.trim(),
+          category: selectedCategory,
+          status: selectedStatus,
+          highlight: selectedHighlight,
+          isFixed: evIsFixed.checked
+        };
+
+        if (evId.value) {
+          const idx = events.findIndex(item => item.id === evId.value);
+          if (idx !== -1) {
+            events[idx] = { ...events[idx], ...basePayload, date: evDate.value };
+          }
+          showToast('已更新行程');
+        } else {
+          const dates = getRepeatDates(evDate.value, evRepeatUntil.value, selectedRepeatFreq);
+          if (dates.length === 0) {
+            showToast('所選範圍內沒有符合的日期');
+            return;
+          }
+          dates.forEach((dStr, i) => {
+            events.push({
+              id: `ev_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 6)}`,
+              date: dStr,
+              ...basePayload
+            });
+          });
+          showToast(dates.length > 1 ? `已一次建立 ${dates.length} 筆行程` : '已新增行程');
+        }
+
+        saveAll();
+        render();
+        closeModal('eventModal');
+      });
+
+      // 2-step safe delete helper
+      function resetDeleteBtn(btn, defaultLabel) {
+        btn.dataset.armed = '0';
+        btn.classList.remove('confirming');
+        btn.textContent = defaultLabel;
+      }
+
+      function handleTwoStepDelete(btn, defaultLabel, confirmLabel, onConfirm) {
+        if (btn.dataset.armed !== '1') {
+          btn.dataset.armed = '1';
+          btn.classList.add('confirming');
+          btn.textContent = confirmLabel;
+          setTimeout(() => {
+            if (btn.dataset.armed === '1') resetDeleteBtn(btn, defaultLabel);
+          }, 3500);
+        } else {
+          resetDeleteBtn(btn, defaultLabel);
+          onConfirm();
+        }
+      }
+
+      btnDeleteEvent.addEventListener('click', () => {
+        handleTwoStepDelete(btnDeleteEvent, '刪除此行程', '再次點擊確認刪除', () => {
+          events = events.filter(e => e.id !== evId.value);
+          saveAll();
+          render();
+          closeModal('eventModal');
+          showToast('已刪除行程');
+        });
+      });
+
+      // Reminder Modal Logic
+      const remId = document.getElementById('remId');
+      const remText = document.getElementById('remText');
+      const remNote = document.getElementById('remNote');
+      const remImportant = document.getElementById('remImportant');
+      const btnDeleteReminder = document.getElementById('btnDeleteReminder');
+
+      function openReminderModal(rem = null) {
+        resetDeleteBtn(btnDeleteReminder, '刪除此提醒');
+        if (rem) {
+          document.getElementById('reminderModalTitle').textContent = '編輯提醒事項';
+          remId.value = rem.id;
+          remText.value = rem.text || '';
+          remNote.value = rem.note || '';
+          remImportant.checked = !!rem.important;
+          btnDeleteReminder.style.display = 'block';
+        } else {
+          document.getElementById('reminderModalTitle').textContent = '新增提醒事項';
+          remId.value = '';
+          remText.value = '';
+          remNote.value = '';
+          remImportant.checked = false;
+          btnDeleteReminder.style.display = 'none';
+        }
+        openModal('reminderModal');
+      }
+
+      document.getElementById('btnAddReminder').addEventListener('click', () => openReminderModal());
+
+      document.getElementById('reminderForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = remText.value.trim();
+        if (!text) return;
+
+        if (remId.value) {
+          const idx = reminders.findIndex(r => r.id === remId.value);
+          if (idx !== -1) {
+            reminders[idx] = { ...reminders[idx], text, note: remNote.value.trim(), important: remImportant.checked };
+          }
+          showToast('已更新提醒');
+        } else {
+          reminders.push({
+            id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            text,
+            note: remNote.value.trim(),
+            important: remImportant.checked
+          });
+          showToast('已新增提醒事項');
+        }
+        saveAll();
+        render();
+        closeModal('reminderModal');
+      });
+
+      btnDeleteReminder.addEventListener('click', () => {
+        handleTwoStepDelete(btnDeleteReminder, '刪除此提醒', '再次點擊確認刪除', () => {
+          reminders = reminders.filter(r => r.id !== remId.value);
+          saveAll();
+          render();
+          closeModal('reminderModal');
+          showToast('已刪除提醒事項');
+        });
+      });
+
+      // Manage Modal Logic
+      const btnClearExpired = document.getElementById('btnClearExpired');
+      const btnClearFixed = document.getElementById('btnClearFixed');
+
+      document.getElementById('btnManage').addEventListener('click', () => {
+        resetDeleteBtn(btnClearExpired, '清除過期行程（今天以前）');
+        resetDeleteBtn(btnClearFixed, '批次刪除所有固定行程');
+        document.getElementById('restoreInput').value = '';
+        openModal('manageModal');
+      });
+
+      document.getElementById('btnCopyBackup').addEventListener('click', async () => {
+        const payload = JSON.stringify({ title: scheduleTitle, events, reminders });
+        try {
+          await navigator.clipboard.writeText(payload);
+          showToast('已複製完整備份碼');
+        } catch (e) {
+          document.getElementById('restoreInput').value = payload;
+          document.getElementById('restoreInput').select();
+          document.execCommand('copy');
+          showToast('已複製備份碼');
+        }
+      });
+
+      document.getElementById('btnRestoreBackup').addEventListener('click', () => {
+        const raw = document.getElementById('restoreInput').value.trim();
+        if (!raw) {
+          showToast('請先貼上備份碼');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.events)) events = parsed.events;
+          if (Array.isArray(parsed.reminders)) reminders = parsed.reminders;
+          if (typeof parsed.title === 'string' && parsed.title.trim()) scheduleTitle = parsed.title.trim();
+          saveAll();
+          render();
+          closeModal('manageModal');
+          showToast('資料還原成功');
+        } catch (e) {
+          showToast('備份碼格式錯誤，無法還原');
+        }
+      });
+
+      btnClearExpired.addEventListener('click', () => {
+        handleTwoStepDelete(btnClearExpired, '清除過期行程（今天以前）', '再次點擊確認清除過期行程', () => {
+          const todayStr = formatDateYMD(new Date());
+          const before = events.length;
+          events = events.filter(e => e.date >= todayStr);
+          saveAll();
+          render();
+          closeModal('manageModal');
+          showToast(`已清除 ${before - events.length} 筆過期行程`);
+        });
+      });
+
+      btnClearFixed.addEventListener('click', () => {
+        handleTwoStepDelete(btnClearFixed, '批次刪除所有固定行程', '再次點擊確認刪除全部固定行程', () => {
+          const before = events.length;
+          events = events.filter(e => !e.isFixed);
+          saveAll();
+          render();
+          closeModal('manageModal');
+          showToast(`已刪除 ${before - events.length} 筆固定行程`);
+        });
+      });
+
+      // Copy Plain Text
+      document.getElementById('btnCopyText').addEventListener('click', async () => {
+        const startObj = parseYMD(startDateStr);
+        const endDateStr = formatDateYMD(addDays(startObj, 6));
+        const sorted = sortEvents(events);
+
+        let lines = [];
+        lines.push(`【${scheduleTitle}】`);
+        lines.push(`${dateRangeSubtitle.textContent}`);
+        lines.push('');
+        lines.push('【未來七天行程】');
+
+        for (let i = 0; i < 7; i++) {
+          const dStr = formatDateYMD(addDays(startObj, i));
+          const dayEvs = sorted.filter(e => e.date === dStr);
+          if (compactMode && dayEvs.length === 0) continue;
+          lines.push(`${formatMD(dStr)} (${getWeekday(dStr)})`);
+          if (dayEvs.length === 0) {
+            lines.push('  • 暫無安排');
+          } else {
+            dayEvs.forEach(ev => {
+              const statusStr = ev.status === 'pending' ? ' [待定]' : '';
+              lines.push(`  • ${formatEventTime(ev)} ${ev.title}${statusStr}`);
+              if (ev.location) lines.push(`    地點：${ev.location}`);
+              if (ev.notes) lines.push(`    備註：${ev.notes}`);
+            });
+          }
+        }
+
+        const futureEvs = sorted.filter(e => e.date > endDateStr && !e.isFixed);
+        if (futureEvs.length > 0) {
+          lines.push('');
+          lines.push('【未來已安排行程】');
+          const fDates = [...new Set(futureEvs.map(e => e.date))];
+          fDates.forEach(dStr => {
+            lines.push(`${formatMD(dStr)} (${getWeekday(dStr)})`);
+            futureEvs.filter(e => e.date === dStr).forEach(ev => {
+              const statusStr = ev.status === 'pending' ? ' [待定]' : '';
+              lines.push(`  • ${formatEventTime(ev)} ${ev.title}${statusStr}`);
+              if (ev.location) lines.push(`    地點：${ev.location}`);
+              if (ev.notes) lines.push(`    備註：${ev.notes}`);
+            });
+          });
+        }
+
+        lines.push('');
+        lines.push('【提醒事項】');
+        if (reminders.length === 0) {
+          lines.push('  • 暫無提醒事項');
+        } else {
+          reminders.forEach(r => {
+            const imp = r.important ? '[重要] ' : '';
+            lines.push(`  • ${imp}${r.text}${r.note ? `（${r.note}）` : ''}`);
+          });
+        }
+
+        const finalStr = lines.join('\n');
+        try {
+          await navigator.clipboard.writeText(finalStr);
+          showToast('已複製純文字行程表');
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = finalStr;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('已複製純文字行程表');
+        }
+      });
+
+      // Export PNG & Native Share Sheet
+      async function triggerNativeShare() {
+        if (!cachedExportFile) return false;
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [cachedExportFile] })) {
           try {
             await navigator.share({
-              files: [file],
+              files: [cachedExportFile],
               title: scheduleTitle
             });
-            return;
-          } catch (shareErr) {
-            // Silently ignore if the user dismissed the system share sheet
-            if (shareErr && shareErr.name === 'AbortError') {
-              return;
-            }
-            // Fallback (e.g., iOS Safari NotAllowedError gesture timeout):
-            // Open preview modal with synchronous "開啟分享頁" button
-            openPreviewModalWithFile(dataUrl, fileName, true);
-            return;
+            return true;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return true; // User closed share sheet intentionally
+            return false;
           }
         }
-
-        // Desktop / Non-Web-Share fallback: open preview modal & trigger download
-        openPreviewModalWithFile(dataUrl, fileName, false);
-        const link = document.createElement('a');
-        link.href = dataUrl;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      } catch (err) {
-        console.error('PNG Export Error:', err);
-        showToast('圖片生成失敗，請重試');
-      } finally {
-        btnExport.disabled = false;
-        btnExport.innerHTML = originalHTML;
+        return false;
       }
-    });
 
-    // Synchronous user-gesture share trigger inside Preview Modal (guaranteed on iOS Safari)
-    btnNativeShare.addEventListener('click', async () => {
-      if (!cachedShareFile) return;
-      try {
-        await navigator.share({
-          files: [cachedShareFile],
-          title: scheduleTitle
-        });
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        showToast('無法開啟分享頁，請長按圖片儲存');
-      }
-    });
+      document.getElementById('btnExportImg').addEventListener('click', async () => {
+        const btn = document.getElementById('btnExportImg');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = '產生中...';
+        updateFooterTimestamp();
 
-    document.getElementById('btn-close-preview').addEventListener('click', () => {
-      previewModal.classList.add('hidden');
-    });
+        try {
+          const target = document.getElementById('captureArea');
+          const canvas = await html2canvas(target, {
+            scale: 3,
+            useCORS: true,
+            backgroundColor: '#f1f5f9',
+            scrollX: 0,
+            scrollY: 0,
+            onclone: (clonedDoc) => {
+              const clonedTarget = clonedDoc.getElementById('captureArea');
+              if (clonedTarget) clonedTarget.classList.add('is-exporting');
+            }
+          });
 
-    // =========================================================
-    // TOAST NOTIFICATION
-    // =========================================================
-    let toastTimer = null;
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('opacity-0');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        toast.classList.add('opacity-0');
-      }, 2400);
-    }
+          const fileName = `schedule_${startDateStr.replace(/-/g, '')}.png`;
+          cachedExportDataUrl = canvas.toDataURL('image/png');
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          cachedExportFile = new File([blob], fileName, { type: 'image/png' });
 
-    // =========================================================
-    // BOOTSTRAP APPLICATION
-    // =========================================================
-    loadData();
-    renderSchedule();
+          const shared = await triggerNativeShare();
+          if (!shared) {
+            document.getElementById('exportPreviewImg').src = cachedExportDataUrl;
+            const canNative = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [cachedExportFile] }));
+            document.getElementById('btnModalShare').style.display = canNative ? 'block' : 'none';
+            openModal('exportModal');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('產生圖片失敗，請再試一次');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
+      });
+
+      document.getElementById('btnModalShare').addEventListener('click', async () => {
+        const ok = await triggerNativeShare();
+        if (!ok) showToast('此瀏覽器不支援直接分享，請長按圖片儲存');
+      });
+
+      document.getElementById('btnModalDownload').addEventListener('click', () => {
+        if (!cachedExportDataUrl) return;
+        const a = document.createElement('a');
+        a.href = cachedExportDataUrl;
+        a.download = cachedExportFile ? cachedExportFile.name : 'schedule.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      });
+
+      // Init
+      render();
+    })();
   </script>
 </body>
 </html>
