@@ -433,7 +433,7 @@
       position: relative;
       display: flex;
       gap: 11px;
-      padding: 8px 10px 8px 10px;
+      padding: 8px 10px;
       border-radius: 12px;
       cursor: pointer;
       transition: background 0.15s;
@@ -793,6 +793,13 @@
       -webkit-appearance: none;
     }
 
+    .form-select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      padding-right: 36px;
+    }
+
     .form-input:focus, .form-textarea:focus, .form-select:focus {
       outline: none;
       border-color: var(--navy-900);
@@ -977,6 +984,13 @@
     .btn-gold {
       background: #c59b5f;
       color: #0b1220;
+    }
+
+    .btn-ics {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      margin-top: 10px;
     }
 
     .btn-secondary {
@@ -1200,6 +1214,18 @@
           </div>
 
           <div class="form-group">
+            <label class="form-label" for="evAlarm">日曆提醒時間（匯出 .ics 時生效）</label>
+            <select id="evAlarm" class="form-select">
+              <option value="30">開始前 30 分鐘提醒（預設）</option>
+              <option value="15">開始前 15 分鐘提醒</option>
+              <option value="60">開始前 1 小時提醒</option>
+              <option value="120">開始前 2 小時提醒</option>
+              <option value="1440">前 1 天提醒</option>
+              <option value="none">不設定提醒</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label class="form-label">類別</label>
             <div class="pill-group" id="categoryGroup">
               <button type="button" class="pill-option active" data-cat="meeting"><span class="dot-swatch" style="background:#0f172a"></span>會議</button>
@@ -1267,6 +1293,7 @@
           </div>
 
           <button type="submit" class="btn-block btn-primary">儲存行程</button>
+          <button type="button" class="btn-block btn-ics" id="btnExportSingleICS" style="display:none;">分享／匯出日曆檔（.ics）</button>
           <button type="button" class="btn-block btn-danger" id="btnDeleteEvent" style="display:none;">刪除此行程</button>
         </form>
       </div>
@@ -1333,10 +1360,17 @@
     <div class="bottom-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3 class="sheet-title">資料管理與備份</h3>
+        <h3 class="sheet-title">資料管理與匯出</h3>
         <button class="sheet-close" data-close="manageModal" type="button">×</button>
       </div>
       <div class="sheet-body">
+        <div class="form-group">
+          <label class="form-label">匯出日曆檔（可傳給老闆點一下加入手機行事曆）</label>
+          <button type="button" class="btn-block btn-ics" id="btnExportBatchICS" style="margin-top:0;">匯出未來行程日曆檔（.ics）</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;" />
+
         <div class="form-group">
           <label class="form-label">備份與還原（換手機或清除快取用）</label>
           <button type="button" class="btn-block btn-secondary" id="btnCopyBackup" style="margin-bottom:8px;">複製完整備份碼（JSON）</button>
@@ -1481,7 +1515,7 @@
         toastEl.textContent = msg;
         toastEl.classList.add('show');
         clearTimeout(showToast._timer);
-        showToast._timer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+        showToast._timer = setTimeout(() => toastEl.classList.remove('show'), 2400);
       }
 
       function openModal(id) {
@@ -1717,11 +1751,13 @@
       const evTitle = document.getElementById('evTitle');
       const evLocation = document.getElementById('evLocation');
       const evNotes = document.getElementById('evNotes');
+      const evAlarm = document.getElementById('evAlarm');
       const evIsFixed = document.getElementById('evIsFixed');
       const repeatSection = document.getElementById('repeatSection');
       const repeatEndWrap = document.getElementById('repeatEndWrap');
       const evRepeatUntil = document.getElementById('evRepeatUntil');
       const repeatPreviewText = document.getElementById('repeatPreviewText');
+      const btnExportSingleICS = document.getElementById('btnExportSingleICS');
       const btnDeleteEvent = document.getElementById('btnDeleteEvent');
 
       function setCategoryUI(cat) {
@@ -1806,12 +1842,14 @@
           evTitle.value = ev.title || '';
           evLocation.value = ev.location || '';
           evNotes.value = ev.notes || '';
+          evAlarm.value = ev.alarm || '30';
           evIsFixed.checked = !!ev.isFixed;
           setCategoryUI(ev.category || 'meeting');
           setStatusUI(ev.status || 'confirmed');
           setHighlightUI(ev.highlight || 'none');
           repeatSection.style.display = 'none';
           setRepeatFreqUI('none');
+          btnExportSingleICS.style.display = 'block';
           btnDeleteEvent.style.display = 'block';
         } else {
           document.getElementById('eventModalTitle').textContent = '新增行程';
@@ -1824,6 +1862,7 @@
           evTitle.value = '';
           evLocation.value = '';
           evNotes.value = '';
+          evAlarm.value = '30';
           evIsFixed.checked = false;
           setCategoryUI('meeting');
           setStatusUI('confirmed');
@@ -1831,6 +1870,7 @@
           repeatSection.style.display = 'block';
           evRepeatUntil.value = formatDateYMD(addDays(parseYMD(evDate.value), 30));
           setRepeatFreqUI('none');
+          btnExportSingleICS.style.display = 'none';
           btnDeleteEvent.style.display = 'none';
         }
         openModal('eventModal');
@@ -1883,6 +1923,7 @@
           title,
           location: evLocation.value.trim(),
           notes: evNotes.value.trim(),
+          alarm: evAlarm.value,
           category: selectedCategory,
           status: selectedStatus,
           highlight: selectedHighlight,
@@ -1914,6 +1955,160 @@
         saveAll();
         render();
         closeModal('eventModal');
+      });
+
+      // ICS Calendar File Generation & Export
+      function escapeICS(str) {
+        return String(str || '')
+          .replace(/\\/g, '\\\\')
+          .replace(/;/g, '\\;')
+          .replace(/,/g, '\\,')
+          .replace(/\r?\n/g, '\\n');
+      }
+
+      function formatICSTimestampUTC(d) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
+      }
+
+      function formatICSLocal(d) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+      }
+
+      function buildICSContent(eventList) {
+        const dtstamp = formatICSTimestampUTC(new Date());
+        const lines = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//Executive Schedule//ZH',
+          'CALSCALE:GREGORIAN',
+          'METHOD:PUBLISH',
+          `X-WR-CALNAME:${escapeICS(scheduleTitle)}`
+        ];
+
+        eventList.forEach(ev => {
+          const summary = `${ev.status === 'pending' ? '[待定] ' : ''}${ev.title}`;
+          const descParts = [];
+          if (ev.category && CAT_LABELS[ev.category]) descParts.push(`類別：${CAT_LABELS[ev.category]}`);
+          if (ev.notes) descParts.push(`備註：${ev.notes}`);
+          const description = descParts.join('\n');
+
+          lines.push('BEGIN:VEVENT');
+          lines.push(`UID:${ev.id || Date.now()}@exec-schedule`);
+          lines.push(`DTSTAMP:${dtstamp}`);
+
+          if (ev.allDay) {
+            const startCompact = ev.date.replace(/-/g, '');
+            const nextDayCompact = formatDateYMD(addDays(parseYMD(ev.date), 1)).replace(/-/g, '');
+            lines.push(`DTSTART;VALUE=DATE:${startCompact}`);
+            lines.push(`DTEND;VALUE=DATE:${nextDayCompact}`);
+          } else {
+            const [y, m, d] = ev.date.split('-').map(Number);
+            const [sh, sm] = (ev.startTime || '09:00').split(':').map(Number);
+            const startDT = new Date(y, m - 1, d, sh, sm, 0);
+            let endDT;
+            if (ev.endTime) {
+              const [eh, em] = ev.endTime.split(':').map(Number);
+              endDT = new Date(y, m - 1, d, eh, em, 0);
+              if (endDT <= startDT) endDT = new Date(startDT.getTime() + 60 * 60 * 1000);
+            } else {
+              endDT = new Date(startDT.getTime() + 60 * 60 * 1000);
+            }
+            lines.push(`DTSTART:${formatICSLocal(startDT)}`);
+            lines.push(`DTEND:${formatICSLocal(endDT)}`);
+          }
+
+          lines.push(`SUMMARY:${escapeICS(summary)}`);
+          if (ev.location) lines.push(`LOCATION:${escapeICS(ev.location)}`);
+          if (description) lines.push(`DESCRIPTION:${escapeICS(description)}`);
+
+          const alarmVal = ev.alarm || '30';
+          if (alarmVal !== 'none') {
+            const mins = Number(alarmVal);
+            if (!isNaN(mins) && mins > 0) {
+              const trigger = mins === 1440 ? '-P1D' : `-PT${mins}M`;
+              lines.push('BEGIN:VALARM');
+              lines.push('ACTION:DISPLAY');
+              lines.push(`DESCRIPTION:${escapeICS(summary)}`);
+              lines.push(`TRIGGER:${trigger}`);
+              lines.push('END:VALARM');
+            }
+          }
+
+          lines.push('END:VEVENT');
+        });
+
+        lines.push('END:VCALENDAR');
+        return lines.join('\r\n');
+      }
+
+      async function shareOrDownloadICS(eventList, fileName, shareTitle) {
+        if (!eventList || eventList.length === 0) {
+          showToast('目前沒有可匯出的行程');
+          return;
+        }
+        const icsText = buildICSContent(eventList);
+        const blob = new Blob([icsText], { type: 'text/calendar;charset=utf-8' });
+        const file = new File([blob], fileName, { type: 'text/calendar' });
+
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: shareTitle
+            });
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        // Fallback: Direct download
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('已下載日曆檔（.ics），可直接轉發');
+      }
+
+      btnExportSingleICS.addEventListener('click', () => {
+        const title = evTitle.value.trim();
+        if (!title || !evDate.value) {
+          showToast('請先填寫日期與行程內容');
+          return;
+        }
+        const currentEv = {
+          id: evId.value || `ev_${Date.now()}`,
+          date: evDate.value,
+          allDay: evAllDay.checked,
+          startTime: evAllDay.checked ? '' : evStartTime.value,
+          endTime: evAllDay.checked ? '' : evEndTime.value,
+          title,
+          location: evLocation.value.trim(),
+          notes: evNotes.value.trim(),
+          alarm: evAlarm.value,
+          category: selectedCategory,
+          status: selectedStatus
+        };
+        const safeName = `event_${currentEv.date.replace(/-/g, '')}.ics`;
+        shareOrDownloadICS([currentEv], safeName, title);
+      });
+
+      document.getElementById('btnExportBatchICS').addEventListener('click', () => {
+        const startObj = parseYMD(startDateStr);
+        const endDateStr = formatDateYMD(addDays(startObj, 6));
+        const sorted = sortEvents(events);
+        const exportList = sorted.filter(e =>
+          (e.date >= startDateStr && e.date <= endDateStr) ||
+          (e.date > endDateStr && !e.isFixed)
+        );
+        const fileName = `schedule_${startDateStr.replace(/-/g, '')}.ics`;
+        shareOrDownloadICS(exportList, fileName, `${scheduleTitle} 日曆檔`);
       });
 
       // 2-step safe delete helper
@@ -2160,7 +2355,7 @@
             });
             return true;
           } catch (err) {
-            if (err && err.name === 'AbortError') return true; // User closed share sheet intentionally
+            if (err && err.name === 'AbortError') return true;
             return false;
           }
         }
