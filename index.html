@@ -1546,13 +1546,11 @@
         isSyncing = true;
         setSyncUI('syncing', '同步中...');
         try {
-          const res = await fetch(REST_ENDPOINT, {
-            method: 'PATCH',
+          const res = await fetch(`${SUPABASE_URL}/functions/v1/Calenda`, {
+            method: 'POST',
             headers: {
               'apikey': SUPABASE_KEY,
-              'Authorization': `Bearer ${SUPABASE_KEY}`,
-              'Content-Type': 'application/json',
-              'Prefer': 'return=minimal'
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
               payload: {
@@ -1560,8 +1558,7 @@
                 events,
                 reminders,
                 clientUpdatedAt: lastLocalUpdate
-              },
-              updated_at: new Date().toISOString()
+              }
             })
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
