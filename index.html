@@ -34,6 +34,7 @@
       --rose-100: #ffe4e6;
       --purple-600: #7c3aed;
       --purple-100: #ede9fe;
+      --emerald-600: #059669;
     }
 
     * {
@@ -158,6 +159,36 @@
       color: var(--slate-700);
       cursor: pointer;
     }
+
+    .right-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sync-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--slate-600);
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald-600);
+    }
+
+    .sync-status.syncing .sync-dot { background: var(--amber-500); }
+    .sync-status.offline .sync-dot { background: var(--rose-600); }
 
     .compact-toggle {
       display: inline-flex;
@@ -965,6 +996,18 @@
       color: var(--blue-600);
     }
 
+    .sub-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12.5px;
+      color: var(--slate-600);
+      line-height: 1.5;
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
     /* Action Buttons */
     .btn-block {
       width: 100%;
@@ -1093,13 +1136,19 @@
       <input type="date" id="startDateInput" />
       <button class="today-btn" id="btnToday" type="button">今天</button>
     </div>
-    <label class="compact-toggle">
-      <span class="switch">
-        <input type="checkbox" id="compactModeToggle" />
-        <span class="slider"></span>
-      </span>
-      精簡模式
-    </label>
+    <div class="right-controls">
+      <button type="button" class="sync-status" id="syncStatusBadge" title="點擊重新同步雲端">
+        <span class="sync-dot"></span>
+        <span id="syncStatusText">雲端已同步</span>
+      </button>
+      <label class="compact-toggle">
+        <span class="switch">
+          <input type="checkbox" id="compactModeToggle" />
+          <span class="slider"></span>
+        </span>
+        精簡模式
+      </label>
+    </div>
   </section>
 
   <!-- Exportable Schedule Container -->
@@ -1214,7 +1263,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="evAlarm">日曆提醒時間（匯出 .ics 時生效）</label>
+            <label class="form-label" for="evAlarm">日曆提醒時間（訂閱／匯出 .ics 時生效）</label>
             <select id="evAlarm" class="form-select">
               <option value="30">開始前 30 分鐘提醒（預設）</option>
               <option value="15">開始前 15 分鐘提醒</option>
@@ -1292,8 +1341,8 @@
             </div>
           </div>
 
-          <button type="submit" class="btn-block btn-primary">儲存行程</button>
-          <button type="button" class="btn-block btn-ics" id="btnExportSingleICS" style="display:none;">分享／匯出日曆檔（.ics）</button>
+          <button type="submit" class="btn-block btn-primary">儲存並同步雲端</button>
+          <button type="button" class="btn-block btn-ics" id="btnExportSingleICS" style="display:none;">分享／匯出單筆日曆檔（.ics）</button>
           <button type="button" class="btn-block btn-danger" id="btnDeleteEvent" style="display:none;">刪除此行程</button>
         </form>
       </div>
@@ -1328,7 +1377,7 @@
               </label>
             </div>
           </div>
-          <button type="submit" class="btn-block btn-primary">儲存提醒</button>
+          <button type="submit" class="btn-block btn-primary">儲存並同步雲端</button>
           <button type="button" class="btn-block btn-danger" id="btnDeleteReminder" style="display:none;">刪除此提醒</button>
         </form>
       </div>
@@ -1349,30 +1398,33 @@
             <label class="form-label" for="titleInput">行程表主標題</label>
             <input type="text" id="titleInput" class="form-input" placeholder="例如：主管行程安排" required />
           </div>
-          <button type="submit" class="btn-block btn-primary">儲存標題</button>
+          <button type="submit" class="btn-block btn-primary">儲存並同步雲端</button>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- Modal: Manage / Backup -->
+  <!-- Modal: Manage / Cloud Subscription / Backup -->
   <div class="modal-overlay" id="manageModal">
     <div class="bottom-sheet">
       <div class="sheet-handle"></div>
       <div class="sheet-header">
-        <h3 class="sheet-title">資料管理與匯出</h3>
+        <h3 class="sheet-title">雲端訂閱與資料管理</h3>
         <button class="sheet-close" data-close="manageModal" type="button">×</button>
       </div>
       <div class="sheet-body">
         <div class="form-group">
-          <label class="form-label">匯出日曆檔（可傳給老闆點一下加入手機行事曆）</label>
+          <label class="form-label">老闆 iPhone 自動訂閱日曆（設定一次即自動同步提醒）</label>
+          <div class="sub-box" id="webcalUrlDisplay"></div>
+          <button type="button" class="btn-block btn-gold" id="btnCopyWebcal" style="margin-bottom:8px;">複製老闆 iPhone 日曆訂閱網址（Webcal）</button>
           <button type="button" class="btn-block btn-ics" id="btnExportBatchICS" style="margin-top:0;">匯出未來行程日曆檔（.ics）</button>
         </div>
 
         <hr style="border:none; border-top:1px solid #e2e8f0; margin:18px 0;" />
 
         <div class="form-group">
-          <label class="form-label">備份與還原（換手機或清除快取用）</label>
+          <label class="form-label">雲端同步與備份還原</label>
+          <button type="button" class="btn-block btn-secondary" id="btnForcePushCloud" style="margin-bottom:8px;">立即將目前資料推送至雲端</button>
           <button type="button" class="btn-block btn-secondary" id="btnCopyBackup" style="margin-bottom:8px;">複製完整備份碼（JSON）</button>
           <textarea id="restoreInput" class="form-textarea" rows="3" placeholder="貼上先前複製的備份碼後點擊下方還原"></textarea>
           <button type="button" class="btn-block btn-primary" id="btnRestoreBackup" style="margin-top:8px;">從備份碼還原資料</button>
@@ -1412,11 +1464,17 @@
 
   <script>
     (function () {
+      const SUPABASE_URL = 'https://ixaaweqswstgjwovenoo.supabase.co';
+      const SUPABASE_KEY = 'sb_publishable_kJFF7t_iHX0FaWejb2QFFQ_kLkeeL8K';
+      const REST_ENDPOINT = `${SUPABASE_URL}/rest/v1/schedule_store?id=eq.main`;
+      const WEBCAL_URL = `webcal://${SUPABASE_URL.replace(/^https?:\/\//, '')}/functions/v1/calendar`;
+
       const STORAGE_KEYS = {
         events: 'exec_schedule_events_v2',
         reminders: 'exec_schedule_reminders_v1',
         title: 'exec_schedule_title_v2',
-        compact: 'exec_schedule_compact_v2'
+        compact: 'exec_schedule_compact_v2',
+        lastSync: 'exec_schedule_last_sync_v1'
       };
 
       const WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
@@ -1432,6 +1490,7 @@
       let reminders = loadJSON(STORAGE_KEYS.reminders, []);
       let scheduleTitle = localStorage.getItem(STORAGE_KEYS.title) || '主管行程安排';
       let compactMode = localStorage.getItem(STORAGE_KEYS.compact) === 'true';
+      let lastLocalUpdate = Number(localStorage.getItem(STORAGE_KEYS.lastSync) || 0);
       let startDateStr = formatDateYMD(new Date());
 
       let selectedCategory = 'meeting';
@@ -1440,10 +1499,13 @@
       let selectedRepeatFreq = 'none';
       let cachedExportFile = null;
       let cachedExportDataUrl = '';
+      let isSyncing = false;
 
       // DOM elements
       const startDateInput = document.getElementById('startDateInput');
       const compactModeToggle = document.getElementById('compactModeToggle');
+      const syncStatusBadge = document.getElementById('syncStatusBadge');
+      const syncStatusText = document.getElementById('syncStatusText');
       const scheduleTitleText = document.getElementById('scheduleTitleText');
       const dateRangeSubtitle = document.getElementById('dateRangeSubtitle');
       const sevenDayCount = document.getElementById('sevenDayCount');
@@ -1464,12 +1526,108 @@
         }
       }
 
-      function saveAll() {
+      function setSyncUI(state, label) {
+        syncStatusBadge.classList.remove('syncing', 'offline');
+        if (state) syncStatusBadge.classList.add(state);
+        syncStatusText.textContent = label;
+      }
+
+      function saveLocalOnly() {
+        lastLocalUpdate = Date.now();
         localStorage.setItem(STORAGE_KEYS.events, JSON.stringify(events));
         localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
         localStorage.setItem(STORAGE_KEYS.title, scheduleTitle);
         localStorage.setItem(STORAGE_KEYS.compact, String(compactMode));
+        localStorage.setItem(STORAGE_KEYS.lastSync, String(lastLocalUpdate));
       }
+
+      async function pushToCloud(silent = false) {
+        if (!SUPABASE_URL || !SUPABASE_KEY) return;
+        isSyncing = true;
+        setSyncUI('syncing', '同步中...');
+        try {
+          const res = await fetch(REST_ENDPOINT, {
+            method: 'PATCH',
+            headers: {
+              'apikey': SUPABASE_KEY,
+              'Authorization': `Bearer ${SUPABASE_KEY}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal'
+            },
+            body: JSON.stringify({
+              payload: {
+                title: scheduleTitle,
+                events,
+                reminders,
+                clientUpdatedAt: lastLocalUpdate
+              },
+              updated_at: new Date().toISOString()
+            })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          setSyncUI('', '雲端已同步');
+          if (!silent) showToast('已同步至雲端');
+        } catch (err) {
+          console.error('Cloud push error:', err);
+          setSyncUI('offline', '離線／待重試');
+          if (!silent) showToast('雲端同步失敗，已保留於本機');
+        } finally {
+          isSyncing = false;
+        }
+      }
+
+      async function pullFromCloud(silent = true) {
+        if (!SUPABASE_URL || !SUPABASE_KEY || isSyncing) return;
+        isSyncing = true;
+        setSyncUI('syncing', '讀取雲端...');
+        try {
+          const res = await fetch(`${REST_ENDPOINT}&select=payload,updated_at`, {
+            headers: {
+              'apikey': SUPABASE_KEY,
+              'Authorization': `Bearer ${SUPABASE_KEY}`
+            }
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+            const p = rows[0].payload;
+            const cloudTime = Number(p.clientUpdatedAt || 0);
+            const hasLocalData = events.length > 0 || reminders.length > 0 || scheduleTitle !== '主管行程安排';
+            const hasCloudData = (Array.isArray(p.events) && p.events.length > 0) ||
+                                 (Array.isArray(p.reminders) && p.reminders.length > 0) ||
+                                 (p.title && p.title !== '主管行程安排');
+
+            if (cloudTime > lastLocalUpdate || (!hasLocalData && hasCloudData)) {
+              if (Array.isArray(p.events)) events = p.events;
+              if (Array.isArray(p.reminders)) reminders = p.reminders;
+              if (typeof p.title === 'string' && p.title.trim()) scheduleTitle = p.title.trim();
+              lastLocalUpdate = cloudTime || Date.now();
+              localStorage.setItem(STORAGE_KEYS.events, JSON.stringify(events));
+              localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
+              localStorage.setItem(STORAGE_KEYS.title, scheduleTitle);
+              localStorage.setItem(STORAGE_KEYS.lastSync, String(lastLocalUpdate));
+              render();
+              if (!silent) showToast('已從雲端更新資料');
+            } else if (hasLocalData && !hasCloudData) {
+              await pushToCloud(true);
+            }
+          }
+          setSyncUI('', '雲端已同步');
+        } catch (err) {
+          console.error('Cloud pull error:', err);
+          setSyncUI('offline', '本機快取');
+          if (!silent) showToast('無法連線雲端，目前顯示本機資料');
+        } finally {
+          isSyncing = false;
+        }
+      }
+
+      function saveAndSync(silentToast = false) {
+        saveLocalOnly();
+        pushToCloud(silentToast);
+      }
+
+      syncStatusBadge.addEventListener('click', () => pullFromCloud(false));
 
       function formatDateYMD(d) {
         const y = d.getFullYear();
@@ -1719,7 +1877,7 @@
 
       compactModeToggle.addEventListener('change', (e) => {
         compactMode = e.target.checked;
-        saveAll();
+        saveLocalOnly();
         render();
       });
 
@@ -1734,10 +1892,10 @@
         const val = document.getElementById('titleInput').value.trim();
         if (val) {
           scheduleTitle = val;
-          saveAll();
+          saveAndSync(true);
           render();
           closeModal('titleModal');
-          showToast('已更新標題');
+          showToast('已更新標題並同步雲端');
         }
       });
 
@@ -1935,7 +2093,7 @@
           if (idx !== -1) {
             events[idx] = { ...events[idx], ...basePayload, date: evDate.value };
           }
-          showToast('已更新行程');
+          showToast('已更新並同步雲端');
         } else {
           const dates = getRepeatDates(evDate.value, evRepeatUntil.value, selectedRepeatFreq);
           if (dates.length === 0) {
@@ -1949,10 +2107,10 @@
               ...basePayload
             });
           });
-          showToast(dates.length > 1 ? `已一次建立 ${dates.length} 筆行程` : '已新增行程');
+          showToast(dates.length > 1 ? `已建立 ${dates.length} 筆並同步` : '已新增並同步雲端');
         }
 
-        saveAll();
+        saveAndSync(true);
         render();
         closeModal('eventModal');
       });
@@ -2064,7 +2222,6 @@
           }
         }
 
-        // Fallback: Direct download
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -2135,10 +2292,10 @@
       btnDeleteEvent.addEventListener('click', () => {
         handleTwoStepDelete(btnDeleteEvent, '刪除此行程', '再次點擊確認刪除', () => {
           events = events.filter(e => e.id !== evId.value);
-          saveAll();
+          saveAndSync(true);
           render();
           closeModal('eventModal');
-          showToast('已刪除行程');
+          showToast('已刪除並同步雲端');
         });
       });
 
@@ -2181,7 +2338,7 @@
           if (idx !== -1) {
             reminders[idx] = { ...reminders[idx], text, note: remNote.value.trim(), important: remImportant.checked };
           }
-          showToast('已更新提醒');
+          showToast('已更新提醒並同步雲端');
         } else {
           reminders.push({
             id: `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -2189,9 +2346,9 @@
             note: remNote.value.trim(),
             important: remImportant.checked
           });
-          showToast('已新增提醒事項');
+          showToast('已新增提醒並同步雲端');
         }
-        saveAll();
+        saveAndSync(true);
         render();
         closeModal('reminderModal');
       });
@@ -2199,10 +2356,10 @@
       btnDeleteReminder.addEventListener('click', () => {
         handleTwoStepDelete(btnDeleteReminder, '刪除此提醒', '再次點擊確認刪除', () => {
           reminders = reminders.filter(r => r.id !== remId.value);
-          saveAll();
+          saveAndSync(true);
           render();
           closeModal('reminderModal');
-          showToast('已刪除提醒事項');
+          showToast('已刪除提醒並同步雲端');
         });
       });
 
@@ -2210,24 +2367,40 @@
       const btnClearExpired = document.getElementById('btnClearExpired');
       const btnClearFixed = document.getElementById('btnClearFixed');
 
+      async function copyTextHelper(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch (e) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(successMsg);
+        }
+      }
+
       document.getElementById('btnManage').addEventListener('click', () => {
+        document.getElementById('webcalUrlDisplay').textContent = WEBCAL_URL;
         resetDeleteBtn(btnClearExpired, '清除過期行程（今天以前）');
         resetDeleteBtn(btnClearFixed, '批次刪除所有固定行程');
         document.getElementById('restoreInput').value = '';
         openModal('manageModal');
       });
 
-      document.getElementById('btnCopyBackup').addEventListener('click', async () => {
+      document.getElementById('btnCopyWebcal').addEventListener('click', () => {
+        copyTextHelper(WEBCAL_URL, '已複製老闆 iPhone 訂閱網址');
+      });
+
+      document.getElementById('btnForcePushCloud').addEventListener('click', () => {
+        saveAndSync(false);
+      });
+
+      document.getElementById('btnCopyBackup').addEventListener('click', () => {
         const payload = JSON.stringify({ title: scheduleTitle, events, reminders });
-        try {
-          await navigator.clipboard.writeText(payload);
-          showToast('已複製完整備份碼');
-        } catch (e) {
-          document.getElementById('restoreInput').value = payload;
-          document.getElementById('restoreInput').select();
-          document.execCommand('copy');
-          showToast('已複製備份碼');
-        }
+        copyTextHelper(payload, '已複製完整備份碼');
       });
 
       document.getElementById('btnRestoreBackup').addEventListener('click', () => {
@@ -2241,10 +2414,10 @@
           if (Array.isArray(parsed.events)) events = parsed.events;
           if (Array.isArray(parsed.reminders)) reminders = parsed.reminders;
           if (typeof parsed.title === 'string' && parsed.title.trim()) scheduleTitle = parsed.title.trim();
-          saveAll();
+          saveAndSync(true);
           render();
           closeModal('manageModal');
-          showToast('資料還原成功');
+          showToast('資料還原並同步雲端成功');
         } catch (e) {
           showToast('備份碼格式錯誤，無法還原');
         }
@@ -2255,7 +2428,7 @@
           const todayStr = formatDateYMD(new Date());
           const before = events.length;
           events = events.filter(e => e.date >= todayStr);
-          saveAll();
+          saveAndSync(true);
           render();
           closeModal('manageModal');
           showToast(`已清除 ${before - events.length} 筆過期行程`);
@@ -2266,7 +2439,7 @@
         handleTwoStepDelete(btnClearFixed, '批次刪除所有固定行程', '再次點擊確認刪除全部固定行程', () => {
           const before = events.length;
           events = events.filter(e => !e.isFixed);
-          saveAll();
+          saveAndSync(true);
           render();
           closeModal('manageModal');
           showToast(`已刪除 ${before - events.length} 筆固定行程`);
@@ -2329,19 +2502,7 @@
           });
         }
 
-        const finalStr = lines.join('\n');
-        try {
-          await navigator.clipboard.writeText(finalStr);
-          showToast('已複製純文字行程表');
-        } catch (e) {
-          const ta = document.createElement('textarea');
-          ta.value = finalStr;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          showToast('已複製純文字行程表');
-        }
+        await copyTextHelper(lines.join('\n'), '已複製純文字行程表');
       });
 
       // Export PNG & Native Share Sheet
@@ -2419,8 +2580,9 @@
         document.body.removeChild(a);
       });
 
-      // Init
+      // Init: render local cache immediately, then sync with Supabase
       render();
+      pullFromCloud(true);
     })();
   </script>
 </body>
